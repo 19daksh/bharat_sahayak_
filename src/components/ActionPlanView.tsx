@@ -23,6 +23,7 @@ interface ActionPlanViewProps {
   userId: string;
   activeScheme: Scheme;
   setActiveScheme: (scheme: Scheme) => void;
+  schemes?: Scheme[];
   profile: Profile | null;
   userDocuments: UserDocument[];
   applications: Application[];
@@ -35,6 +36,7 @@ export const ActionPlanView: React.FC<ActionPlanViewProps> = ({
   userId,
   activeScheme,
   setActiveScheme,
+  schemes = SCHEMES_DATA,
   profile,
   userDocuments,
   applications,
@@ -124,7 +126,7 @@ export const ActionPlanView: React.FC<ActionPlanViewProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Top Scheme Selector Pill Strip */}
       <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6 scrollbar-none">
-        {SCHEMES_DATA.map(s => {
+        {schemes.map(s => {
           const isSelected = s.id === activeScheme.id;
           return (
             <button

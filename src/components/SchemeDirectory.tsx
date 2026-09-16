@@ -12,12 +12,13 @@ import {
   Sparkles
 } from 'lucide-react';
 import { SCHEMES_DATA } from '../data/schemes';
-import { Scheme, Profile, SchemeCategory } from '../types';
+import { Scheme, Profile } from '../types';
 import { evaluateEligibility } from '../lib/eligibility';
 import { useTranslation } from '../lib/i18n';
 
 interface SchemeDirectoryProps {
   profile: Profile | null;
+  schemes?: Scheme[];
   onSelectScheme: (scheme: Scheme) => void;
   onOpenActionPlan: (scheme: Scheme) => void;
   onAskAboutScheme: (scheme: Scheme) => void;
@@ -25,6 +26,7 @@ interface SchemeDirectoryProps {
 
 export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
   profile,
+  schemes = SCHEMES_DATA,
   onSelectScheme,
   onOpenActionPlan,
   onAskAboutScheme
@@ -34,7 +36,7 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const categories = [
-    { id: 'all', label_en: 'All Schemes (9)', label_hi: 'सभी योजनाएं (9)' },
+    { id: 'all', label_en: `All Schemes (${schemes.length})`, label_hi: `सभी योजनाएं (${schemes.length})` },
     { id: 'agriculture', label_en: 'Agriculture', label_hi: 'कृषि' },
     { id: 'health', label_en: 'Health', label_hi: 'स्वास्थ्य' },
     { id: 'housing', label_en: 'Housing', label_hi: 'आवास' },
@@ -45,7 +47,7 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
   ];
 
   const filteredSchemes = useMemo(() => {
-    return SCHEMES_DATA.filter(scheme => {
+    return schemes.filter(scheme => {
       // Category filter
       if (selectedCategory !== 'all' && scheme.category !== selectedCategory) {
         return false;
@@ -65,21 +67,21 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
       }
       return true;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, schemes]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
       {/* Header & Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit mb-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full w-fit mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{t.verifiedSourceNotice}</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-stone-900 font-serif">
+          <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 font-serif">
             {t.allSchemes}
           </h2>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
             {language === 'en'
               ? 'Real-time deterministic eligibility matching against official Indian welfare schemes.'
               : 'भारतीय सरकारी योजनाओं के विरुद्ध आपकी नागरिक प्रोफ़ाइल का वास्तविक समय में पात्रता मिलान।'}
@@ -95,12 +97,12 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={language === 'en' ? 'Search schemes, benefits, ministry...' : 'योजना, लाभ या मंत्रालय खोजें...'}
-            className="w-full pl-9 pr-4 py-2 bg-white border border-stone-200 rounded-lg text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900 focus:border-transparent transition-all"
+            className="w-full pl-9 pr-4 py-2 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all"
           />
           {searchQuery && (
             <button 
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-700 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
             >
               ×
             </button>
@@ -115,10 +117,10 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
             key={cat.id}
             id={`filter-category-${cat.id}`}
             onClick={() => setSelectedCategory(cat.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               selectedCategory === cat.id
-                ? 'bg-stone-900 text-white shadow-xs'
-                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
             }`}
           >
             {language === 'en' ? cat.label_en : cat.label_hi}
@@ -128,14 +130,14 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
 
       {/* Schemes Grid */}
       {filteredSchemes.length === 0 ? (
-        <div className="bg-stone-50 border border-stone-200 rounded-2xl p-12 text-center">
+        <div className="bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 rounded-2xl p-12 text-center">
           <Layers className="w-8 h-8 text-stone-400 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-stone-800">
+          <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
             {language === 'en' ? 'No schemes found matching your search.' : 'आपकी खोज के अनुसार कोई योजना नहीं मिली।'}
           </p>
           <button
             onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
-            className="mt-3 text-xs text-amber-700 hover:underline font-medium cursor-pointer"
+            className="mt-3 text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium cursor-pointer"
           >
             {language === 'en' ? 'Clear all filters' : 'सभी फ़िल्टर साफ़ करें'}
           </button>
@@ -149,30 +151,30 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
               <div
                 key={scheme.id}
                 id={`scheme-card-${scheme.slug}`}
-                className="bg-white border border-stone-200 hover:border-stone-400 rounded-xl p-5 flex flex-col justify-between transition-all hover:shadow-md group"
+                className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 rounded-xl p-5 flex flex-col justify-between transition-all hover:shadow-md group"
               >
                 <div>
                   {/* Card Top: Category & Status */}
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 bg-stone-100 px-2 py-0.5 rounded">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded">
                       {scheme.category.replace('_', ' ')}
                     </span>
 
                     {/* Eligibility Badge */}
                     {eligibility.status === 'eligible' && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                        <CheckCircle className="w-3 h-3 text-emerald-600" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full">
+                        <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                         <span>{t.eligibilityStatusEligible}</span>
                       </span>
                     )}
                     {eligibility.status === 'potentially_eligible' && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                        <AlertCircle className="w-3 h-3 text-amber-600" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full">
+                        <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                         <span>{t.eligibilityStatusPotentially}</span>
                       </span>
                     )}
                     {eligibility.status === 'not_eligible' && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-600 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-600 dark:text-stone-400 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-2 py-0.5 rounded-full">
                         <HelpCircle className="w-3 h-3 text-stone-400" />
                         <span>{t.eligibilityStatusNotEligible}</span>
                       </span>
@@ -180,45 +182,45 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
                   </div>
 
                   {/* Ministry */}
-                  <p className="text-[11px] text-stone-500 font-medium line-clamp-1 mb-1">
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 font-medium line-clamp-1 mb-1">
                     {language === 'en' ? scheme.ministry_en : scheme.ministry_hi}
                   </p>
 
                   {/* Scheme Name */}
                   <h3 
                     onClick={() => onSelectScheme(scheme)}
-                    className="text-base font-bold text-stone-900 group-hover:text-amber-700 transition-colors line-clamp-2 cursor-pointer font-serif"
+                    className="text-base font-bold text-stone-900 dark:text-stone-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors line-clamp-2 cursor-pointer font-serif"
                   >
                     {language === 'en' ? scheme.name_en : scheme.name_hi}
                   </h3>
 
                   {/* Tagline */}
-                  <p className="text-xs text-stone-600 mt-2 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-stone-600 dark:text-stone-300 mt-2 line-clamp-2 leading-relaxed">
                     {language === 'en' ? scheme.tagline_en : scheme.tagline_hi}
                   </p>
 
                   {/* Financial Benefit Callout */}
                   {scheme.financial_benefit_amount && (
-                    <div className="mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-50 border border-stone-200 text-xs font-semibold text-stone-800">
-                      <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
+                    <div className="mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                      <IndianRupee className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>{scheme.financial_benefit_amount}</span>
                     </div>
                   )}
 
                   {/* Documents count preview */}
-                  <div className="mt-3 pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-500">
+                  <div className="mt-3 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
                     <span>{scheme.documents.length} {language === 'en' ? 'Required Documents' : 'आवश्यक दस्तावेज'}</span>
                     <span className="capitalize">{scheme.application_mode} {language === 'en' ? 'Mode' : 'माध्यम'}</span>
                   </div>
                 </div>
 
                 {/* Card Action Buttons */}
-                <div className="mt-5 pt-3 border-t border-stone-100 flex flex-col gap-2">
+                <div className="mt-5 pt-3 border-t border-stone-100 dark:border-stone-800 flex flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <button
                       id={`btn-action-plan-${scheme.slug}`}
                       onClick={() => onOpenActionPlan(scheme)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                     >
                       <span>{language === 'en' ? 'Action Plan' : 'कार्य योजना'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -228,7 +230,7 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
                       id={`btn-ask-ai-scheme-${scheme.slug}`}
                       onClick={() => onAskAboutScheme(scheme)}
                       title={language === 'en' ? 'Ask AI Sahayak about this scheme' : 'इस योजना के बारे में पूछें'}
-                      className="p-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition-colors cursor-pointer"
+                      className="p-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900 text-amber-900 dark:text-amber-300 transition-colors cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4" />
                     </button>
@@ -240,7 +242,7 @@ export const SchemeDirectory: React.FC<SchemeDirectoryProps> = ({
                     href={scheme.official_portal_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 text-[11px] text-stone-600 hover:text-stone-900 font-medium py-1 transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium py-1 transition-colors"
                   >
                     <span>{language === 'en' ? 'Official Portal' : 'आधिकारिक पोर्टल'} ({scheme.official_portal_url.replace('https://', '')})</span>
                     <ExternalLink className="w-3 h-3" />

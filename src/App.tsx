@@ -11,7 +11,7 @@ import { AiAssistant } from './components/AiAssistant';
 import { Footer } from './components/Footer';
 import { SCHEMES_DATA } from './data/schemes';
 import { Profile, Scheme, UserDocument, Application } from './types';
-import { getCurrentUser, getProfile, getUserDocuments, getApplications } from './lib/supabase';
+import { getCurrentUser, getProfile, getUserDocuments, getApplications, getSchemes } from './lib/supabase';
 import { RefreshCw } from 'lucide-react';
 
 export type ActiveTab = 'discover' | 'verify' | 'prepare' | 'apply' | 'track' | 'assistant';
@@ -19,6 +19,7 @@ export type ActiveTab = 'discover' | 'verify' | 'prepare' | 'apply' | 'track' | 
 function MainApp() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ActiveTab>('discover');
+  const [schemes, setSchemes] = useState<Scheme[]>(SCHEMES_DATA);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userDocuments, setUserDocuments] = useState<UserDocument[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -35,10 +36,15 @@ function MainApp() {
         const userProfile = await getProfile(userId);
         const docs = await getUserDocuments(userId);
         const apps = await getApplications(userId);
+        const loadedSchemes = await getSchemes();
 
         setProfile(userProfile);
         setUserDocuments(docs);
         setApplications(apps);
+        if (loadedSchemes && loadedSchemes.length > 0) {
+          setSchemes(loadedSchemes);
+          setActiveScheme(loadedSchemes[0]);
+        }
       } catch (err) {
         console.error('Failed to initialize Bharat Sahayak state:', err);
       } finally {
@@ -107,6 +113,7 @@ function MainApp() {
         {activeTab === 'discover' && (
           <SchemeDirectory
             profile={profile}
+            schemes={schemes}
             onSelectScheme={handleOpenActionPlan}
             onOpenActionPlan={handleOpenActionPlan}
             onAskAboutScheme={handleAskAboutScheme}
@@ -116,6 +123,7 @@ function MainApp() {
         {activeTab === 'verify' && (
           <ProfileEligibilityView
             profile={profile}
+            schemes={schemes}
             setProfile={setProfile}
             onOpenActionPlan={handleOpenActionPlan}
             onAskAboutScheme={handleAskAboutScheme}
@@ -126,6 +134,7 @@ function MainApp() {
           <DocumentCenter
             userId={profile.user_id}
             userDocuments={userDocuments}
+            schemes={schemes}
             setUserDocuments={setUserDocuments}
             onOpenActionPlan={handleOpenActionPlan}
             onAskAi={handleAskAiGeneral}
@@ -137,6 +146,7 @@ function MainApp() {
             userId={profile.user_id}
             activeScheme={activeScheme}
             setActiveScheme={setActiveScheme}
+            schemes={schemes}
             profile={profile}
             userDocuments={userDocuments}
             applications={applications}
@@ -160,6 +170,7 @@ function MainApp() {
             userId={profile.user_id}
             profile={profile}
             activeScheme={activeScheme}
+            schemes={schemes}
             setActiveScheme={setActiveScheme}
             userDocuments={userDocuments}
             applications={applications}

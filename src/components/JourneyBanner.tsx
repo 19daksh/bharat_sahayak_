@@ -61,17 +61,18 @@ export const JourneyBanner: React.FC<JourneyBannerProps> = ({ activeTab, setActi
   ];
 
   return (
-    <section className="bg-gradient-to-b from-stone-100/80 to-white border-b border-stone-200 py-6 px-4 sm:px-6 lg:px-8">
+    <section className="bg-gradient-to-b from-stone-100/80 to-white dark:from-stone-900/90 dark:to-stone-950 border-b border-stone-200 dark:border-stone-800 py-6 px-4 sm:px-6 lg:px-8 transition-colors">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
           <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold tracking-wide uppercase mb-2 border border-amber-200">
-              <span>🇮🇳 National Civic Action Framework</span>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 text-xs font-semibold tracking-wide uppercase mb-2 border border-amber-200 dark:border-amber-800">
+              <span role="img" aria-label="India Flag">🇮🇳</span>
+              <span>National Civic Action Framework</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 font-serif">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 font-serif">
               {t.heroTitle}
             </h1>
-            <p className="text-sm text-stone-600 max-w-2xl mt-1">
+            <p className="text-sm text-stone-600 dark:text-stone-300 max-w-2xl mt-1">
               {t.heroSubtitle}
             </p>
           </div>
@@ -80,7 +81,7 @@ export const JourneyBanner: React.FC<JourneyBannerProps> = ({ activeTab, setActi
             <button
               id="hero-btn-check-eligibility"
               onClick={() => setActiveTab('verify')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-semibold shadow-sm transition-all cursor-pointer"
             >
               <span>{t.primaryCta}</span>
               <ArrowRight className="w-4 h-4" />
@@ -88,7 +89,7 @@ export const JourneyBanner: React.FC<JourneyBannerProps> = ({ activeTab, setActi
             <button
               id="hero-btn-ask-ai"
               onClick={() => setActiveTab('assistant')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-semibold shadow-xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               <span>{t.navAssistant}</span>
             </button>
@@ -107,22 +108,24 @@ export const JourneyBanner: React.FC<JourneyBannerProps> = ({ activeTab, setActi
                 onClick={() => setActiveTab(stage.id)}
                 className={`relative rounded-xl p-3 border transition-all cursor-pointer select-none ${
                   isCurrent
-                    ? 'border-stone-900 bg-white shadow-md ring-2 ring-stone-900/10'
-                    : 'border-stone-200 bg-white/70 hover:bg-white hover:border-stone-300'
+                    ? 'border-stone-900 dark:border-amber-400 bg-white dark:bg-stone-800 shadow-md ring-2 ring-stone-900/10 dark:ring-amber-400/20'
+                    : 'border-stone-200 dark:border-stone-800 bg-white/70 dark:bg-stone-900/70 hover:bg-white dark:hover:bg-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    isCurrent ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
+                    isCurrent 
+                      ? 'bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950' 
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
                   }`}>
                     {stage.num}
                   </span>
-                  <Icon className={`w-4 h-4 ${isCurrent ? 'text-stone-900' : 'text-stone-400'}`} />
+                  <Icon className={`w-4 h-4 ${isCurrent ? 'text-stone-900 dark:text-amber-400' : 'text-stone-400'}`} />
                 </div>
-                <h2 className="text-xs font-bold text-stone-900 tracking-wider">
+                <h2 className="text-xs font-bold text-stone-900 dark:text-stone-100 tracking-wider">
                   {stage.title}
                 </h2>
-                <p className="text-[11px] text-stone-500 mt-0.5 line-clamp-1">
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
                   {stage.desc}
                 </p>
 

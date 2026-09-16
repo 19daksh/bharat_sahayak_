@@ -6,8 +6,10 @@ import {
   Application, 
   ChatMessage, 
   NotificationItem,
-  UserAuth 
+  UserAuth,
+  Scheme
 } from '../types';
+import { SCHEMES_DATA } from '../data/schemes';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -164,14 +166,29 @@ export async function signOutUser(): Promise<void> {
 // ==============================================================================
 // CITIZEN PROFILE DATA LAYER
 // ==============================================================================
+export function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export async function getProfile(userId: string): Promise<Profile> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
-    if (!error && data) return data as Profile;
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!error && data) return data as Profile;
+    } catch (err) {
+      console.warn('Supabase getProfile fallback:', err);
+    }
   }
 
   const stored = localStorage.getItem(STORAGE_KEYS.PROFILE);
@@ -190,13 +207,20 @@ export async function getProfile(userId: string): Promise<Profile> {
 
 export async function updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('user_id', userId)
-      .select()
-      .single();
-    if (!error && data) return data as Profile;
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .upsert({ 
+          ...updates, 
+          user_id: userId, 
+          updated_at: new Date().toISOString() 
+        }, { onConflict: 'user_id' })
+        .select()
+        .maybeSingle();
+      if (!error && data) return data as Profile;
+    } catch (err) {
+      console.warn('Supabase updateProfile fallback:', err);
+    }
   }
 
   const current = await getProfile(userId);
@@ -276,18 +300,22 @@ export async function toggleDocumentStatus(
   notes?: string
 ): Promise<UserDocument> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('user_documents')
-      .upsert({
-        user_id: userId,
-        document_name: documentName,
-        status,
-        notes: notes || '',
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id, document_name' })
-      .select()
-      .single();
-    if (!error && data) return data as UserDocument;
+    try {
+      const { data, error } = await supabase
+        .from('user_documents')
+        .upsert({
+          user_id: userId,
+          document_name: documentName,
+          status,
+          notes: notes || '',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id,document_name' })
+        .select()
+        .maybeSingle();
+      if (!error && data) return data as UserDocument;
+    } catch (err) {
+      console.warn('Supabase toggleDocumentStatus fallback:', err);
+    }
   }
 
   const docs = await getUserDocuments(userId);
@@ -304,7 +332,7 @@ export async function toggleDocumentStatus(
     docs[existingIndex] = updatedDoc;
   } else {
     updatedDoc = {
-      id: 'udoc-' + Math.random().toString(36).substring(2, 9),
+      id: generateUuid(),
       user_id: userId,
       document_name: documentName,
       status,
@@ -406,7 +434,7 @@ export async function createApplication(
   notes: string = ''
 ): Promise<Application> {
   const newApp: Application = {
-    id: 'app-' + Math.random().toString(36).substring(2, 9),
+    id: generateUuid(),
     user_id: userId,
     scheme_id: schemeId,
     reference_number: referenceNumber,
@@ -419,12 +447,25 @@ export async function createApplication(
   };
 
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('applications')
-      .insert(newApp)
-      .select()
-      .single();
-    if (!error && data) return data as Application;
+    try {
+      const { data, error } = await supabase
+        .from('applications')
+        .insert({
+          id: newApp.id,
+          user_id: userId,
+          scheme_id: schemeId,
+          reference_number: referenceNumber,
+          applied_date: newApp.applied_date,
+          status: newApp.status,
+          portal_url: portalUrl,
+          notes
+        })
+        .select()
+        .maybeSingle();
+      if (!error && data) return data as Application;
+    } catch (err) {
+      console.warn('Supabase createApplication fallback:', err);
+    }
   }
 
   const apps = await getApplications(userId);
@@ -439,14 +480,18 @@ export async function updateApplication(
   updates: Partial<Application>
 ): Promise<Application> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('applications')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('id', applicationId)
-      .eq('user_id', userId)
-      .select()
-      .single();
-    if (!error && data) return data as Application;
+    try {
+      const { data, error } = await supabase
+        .from('applications')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .eq('id', applicationId)
+        .eq('user_id', userId)
+        .select()
+        .maybeSingle();
+      if (!error && data) return data as Application;
+    } catch (err) {
+      console.warn('Supabase updateApplication fallback:', err);
+    }
   }
 
   const apps = await getApplications(userId);
@@ -465,12 +510,15 @@ export async function updateApplication(
 
 export async function deleteApplication(userId: string, applicationId: string): Promise<void> {
   if (isSupabaseConfigured && supabase) {
-    await supabase
-      .from('applications')
-      .delete()
-      .eq('id', applicationId)
-      .eq('user_id', userId);
-    return;
+    try {
+      await supabase
+        .from('applications')
+        .delete()
+        .eq('id', applicationId)
+        .eq('user_id', userId);
+    } catch (err) {
+      console.warn('Supabase deleteApplication fallback:', err);
+    }
   }
 
   const apps = await getApplications(userId);
@@ -483,12 +531,16 @@ export async function deleteApplication(userId: string, applicationId: string): 
 // ==============================================================================
 export async function getChatHistory(userId: string): Promise<ChatMessage[]> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('chat_history')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true });
-    if (!error && data) return data as ChatMessage[];
+    try {
+      const { data, error } = await supabase
+        .from('chat_history')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: true });
+      if (!error && data) return data as ChatMessage[];
+    } catch (err) {
+      console.warn('Supabase getChatHistory fallback:', err);
+    }
   }
 
   const stored = localStorage.getItem(STORAGE_KEYS.CHAT);
@@ -507,7 +559,7 @@ export async function saveChatMessage(
   contextSchemeId?: string
 ): Promise<ChatMessage> {
   const newMsg: ChatMessage = {
-    id: 'msg-' + Math.random().toString(36).substring(2, 9),
+    id: generateUuid(),
     user_id: userId,
     role,
     content,
@@ -516,7 +568,17 @@ export async function saveChatMessage(
   };
 
   if (isSupabaseConfigured && supabase) {
-    await supabase.from('chat_history').insert(newMsg);
+    try {
+      await supabase.from('chat_history').insert({
+        id: newMsg.id,
+        user_id: userId,
+        role,
+        content,
+        context_scheme_id: contextSchemeId || null
+      });
+    } catch (err) {
+      console.warn('Supabase saveChatMessage fallback:', err);
+    }
   }
 
   const history = await getChatHistory(userId);
@@ -589,3 +651,41 @@ export async function markNotificationAsRead(userId: string, notificationId: str
   const updated = notes.map(n => n.id === notificationId ? { ...n, is_read: true } : n);
   localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(updated));
 }
+
+// ==============================================================================
+// SCHEMES & SCHEME DOCUMENTS DATA LAYER
+// ==============================================================================
+export async function getSchemes(): Promise<Scheme[]> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('schemes')
+        .select('*, scheme_documents(*)');
+      if (!error && data && data.length > 0) {
+        return data.map((s: any) => ({
+          ...s,
+          documents: (s.scheme_documents || []).map((d: any) => ({
+            id: d.id,
+            scheme_id: d.scheme_id,
+            document_name_en: d.document_name_en,
+            document_name_hi: d.document_name_hi,
+            is_mandatory: d.is_mandatory,
+            description_en: d.description_en,
+            description_hi: d.description_hi,
+            how_to_procure_en: d.how_to_procure_en,
+            how_to_procure_hi: d.how_to_procure_hi,
+          }))
+        }));
+      }
+    } catch (e) {
+      console.warn('Could not query schemes from Supabase, falling back to verified dataset:', e);
+    }
+  }
+  return SCHEMES_DATA;
+}
+
+export async function getSchemeById(schemeId: string): Promise<Scheme | undefined> {
+  const allSchemes = await getSchemes();
+  return allSchemes.find(s => s.id === schemeId || s.slug === schemeId || s.code === schemeId);
+}
+

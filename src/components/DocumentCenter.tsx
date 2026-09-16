@@ -18,6 +18,7 @@ import { useTranslation } from '../lib/i18n';
 interface DocumentCenterProps {
   userId: string;
   userDocuments: UserDocument[];
+  schemes?: Scheme[];
   setUserDocuments: React.Dispatch<React.SetStateAction<UserDocument[]>>;
   onOpenActionPlan: (scheme: Scheme) => void;
   onAskAi: (prompt: string) => void;
@@ -26,6 +27,7 @@ interface DocumentCenterProps {
 export const DocumentCenter: React.FC<DocumentCenterProps> = ({
   userId,
   userDocuments,
+  schemes = SCHEMES_DATA,
   setUserDocuments,
   onOpenActionPlan,
   onAskAi
@@ -46,7 +48,7 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
       schemes: Scheme[];
     }>();
 
-    SCHEMES_DATA.forEach(scheme => {
+    schemes.forEach(scheme => {
       scheme.documents.forEach(doc => {
         const key = doc.document_name_en.toLowerCase().trim();
         if (!map.has(key)) {
@@ -66,7 +68,7 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
     });
 
     return Array.from(map.values());
-  }, []);
+  }, [schemes]);
 
   const handleToggle = async (docName: string, targetStatus: 'ready' | 'missing') => {
     try {
@@ -89,8 +91,8 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
   const readyDocs = userDocuments.filter(d => d.status === 'ready');
   const totalMasterDocs = allSchemeDocs.length;
   const readyCount = readyDocs.length;
-  const missingCount = totalMasterDocs - readyCount;
-  const readinessPercent = Math.round((readyCount / totalMasterDocs) * 100);
+  const missingCount = Math.max(0, totalMasterDocs - readyCount);
+  const readinessPercent = totalMasterDocs > 0 ? Math.round((readyCount / totalMasterDocs) * 100) : 0;
 
   // Filtered List
   const displayDocs = allSchemeDocs.filter(doc => {
@@ -111,20 +113,20 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-stone-900 font-serif">
+        <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-serif">
           {t.documentsTitle}
         </h2>
-        <p className="text-sm text-stone-600 max-w-3xl mt-1">
+        <p className="text-sm text-stone-600 dark:text-stone-300 max-w-3xl mt-1">
           {t.documentsSubtitle}
         </p>
       </div>
 
       {/* Mandatory Civic Disclaimer Banner */}
-      <div className="mb-8 p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-3 shadow-2xs">
-        <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+      <div className="mb-8 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-2xs">
+        <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
         <div>
           <strong className="font-semibold">{language === 'en' ? 'Civic Self-Certification Protocol:' : 'नागरिक स्व-प्रमाणन प्रोटोकॉल:'}</strong>
           <p className="mt-0.5 leading-relaxed font-sans">
@@ -135,30 +137,30 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
 
       {/* Readiness Stats Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs text-stone-500 font-medium">{t.totalRequired}</p>
-          <p className="text-2xl font-bold text-stone-900 mt-1">{totalMasterDocs}</p>
-          <p className="text-[11px] text-stone-500 mt-0.5">Across 9 national welfare schemes</p>
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+          <p className="text-xs text-stone-500 dark:text-stone-400 font-medium">{t.totalRequired}</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-stone-100 mt-1">{totalMasterDocs}</p>
+          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Across 9 national welfare schemes</p>
         </div>
 
-        <div className="bg-white border border-emerald-200 rounded-xl p-4">
-          <p className="text-xs text-emerald-700 font-medium">{t.readyCount}</p>
-          <p className="text-2xl font-bold text-emerald-700 mt-1">{readyCount}</p>
-          <p className="text-[11px] text-emerald-600 mt-0.5">Self-certified ready for upload</p>
+        <div className="bg-white dark:bg-stone-900 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-4">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">{t.readyCount}</p>
+          <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{readyCount}</p>
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5">Self-certified ready for upload</p>
         </div>
 
-        <div className="bg-white border border-amber-200 rounded-xl p-4">
-          <p className="text-xs text-amber-700 font-medium">{t.missingCount}</p>
-          <p className="text-2xl font-bold text-amber-700 mt-1">{missingCount}</p>
-          <p className="text-[11px] text-amber-600 mt-0.5">Need procurement or updates</p>
+        <div className="bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/80 rounded-xl p-4">
+          <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">{t.missingCount}</p>
+          <p className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1">{missingCount}</p>
+          <p className="text-[11px] text-amber-600 dark:text-amber-500 mt-0.5">Need procurement or updates</p>
         </div>
 
-        <div className="bg-stone-900 text-white rounded-xl p-4 flex flex-col justify-between">
+        <div className="bg-stone-900 dark:bg-stone-800 text-white rounded-xl p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>Readiness Score</span>
             <span>{readinessPercent}%</span>
           </div>
-          <div className="w-full h-2 bg-stone-700 rounded-full overflow-hidden my-2">
+          <div className="w-full h-2 bg-stone-700 dark:bg-stone-700 rounded-full overflow-hidden my-2">
             <div 
               className="h-full bg-emerald-400 rounded-full transition-all duration-300"
               style={{ width: `${readinessPercent}%` }}
@@ -170,12 +172,14 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-lg w-full sm:w-auto">
+        <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-lg w-full sm:w-auto">
           <button
             id="btn-filter-all-docs"
             onClick={() => setFilterStatus('all')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              filterStatus === 'all' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              filterStatus === 'all' 
+                ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-xs' 
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             {language === 'en' ? 'All' : 'सभी'} ({allSchemeDocs.length})
@@ -183,8 +187,10 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
           <button
             id="btn-filter-ready-docs"
             onClick={() => setFilterStatus('ready')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              filterStatus === 'ready' ? 'bg-white text-emerald-800 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              filterStatus === 'ready' 
+                ? 'bg-white dark:bg-stone-700 text-emerald-800 dark:text-emerald-300 shadow-xs' 
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             ✓ {t.documentReady} ({readyCount})
@@ -192,8 +198,10 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
           <button
             id="btn-filter-missing-docs"
             onClick={() => setFilterStatus('missing')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              filterStatus === 'missing' ? 'bg-white text-amber-800 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              filterStatus === 'missing' 
+                ? 'bg-white dark:bg-stone-700 text-amber-800 dark:text-amber-300 shadow-xs' 
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             ! {t.documentMissing} ({missingCount})
@@ -208,7 +216,7 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
             placeholder={language === 'en' ? 'Search documents...' : 'दस्तावेज खोजें...'}
-            className="w-full pl-8 pr-3 py-1.5 bg-white border border-stone-200 rounded-lg text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900"
+            className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
           />
         </div>
       </div>
@@ -223,32 +231,36 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
             <div
               key={idx}
               id={`doc-card-${idx}`}
-              className={`bg-white border rounded-xl p-5 transition-all ${
-                isReady ? 'border-emerald-200 bg-emerald-50/20' : 'border-stone-200'
+              className={`border rounded-xl p-5 transition-all ${
+                isReady 
+                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/20' 
+                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800'
               }`}
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {/* Info Left */}
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1.5">
-                    <FileText className={`w-4 h-4 ${isReady ? 'text-emerald-600' : 'text-stone-400'}`} />
-                    <h3 className="text-sm font-bold text-stone-900 font-serif">
+                    <FileText className={`w-4 h-4 ${isReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'}`} />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 font-serif">
                       {language === 'en' ? doc.name_en : doc.name_hi}
                     </h3>
                     <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full uppercase ${
-                      isReady ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      isReady 
+                        ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300' 
+                        : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'
                     }`}>
                       {isReady ? t.documentReady : t.documentMissing}
                     </span>
                   </div>
 
-                  <p className="text-xs text-stone-600 leading-relaxed">
+                  <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
                     {language === 'en' ? doc.description_en : doc.description_hi}
                   </p>
 
                   {/* Procurement guidance */}
                   {(doc.how_to_procure_en || doc.how_to_procure_hi) && (
-                    <div className="mt-2 text-[11px] text-stone-500 flex items-start gap-1.5 bg-stone-50 p-2 rounded-lg border border-stone-100">
+                    <div className="mt-2 text-[11px] text-stone-600 dark:text-stone-300 flex items-start gap-1.5 bg-stone-50 dark:bg-stone-800/80 p-2 rounded-lg border border-stone-100 dark:border-stone-700">
                       <Info className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
                       <span>
                         <strong>{t.howToProcure}:</strong>{' '}
@@ -266,7 +278,7 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
                       <button
                         key={s.id}
                         onClick={() => onOpenActionPlan(s)}
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition-colors cursor-pointer"
                       >
                         {s.code}
                       </button>
@@ -282,8 +294,8 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
                       onClick={() => handleToggle(doc.name_en, 'ready')}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         isReady
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'border border-stone-300 bg-white text-stone-700 hover:bg-emerald-50 hover:text-emerald-800'
+                          ? 'bg-emerald-600 dark:bg-emerald-500 text-white shadow-xs'
+                          : 'border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-800 dark:hover:text-emerald-300'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -295,8 +307,8 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
                       onClick={() => handleToggle(doc.name_en, 'missing')}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         !isReady
-                          ? 'bg-amber-600 text-white shadow-xs'
-                          : 'border border-stone-300 bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800'
+                          ? 'bg-amber-600 dark:bg-amber-500 text-white shadow-xs'
+                          : 'border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-800 dark:hover:text-amber-300'
                       }`}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -306,9 +318,9 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
 
                   <button
                     onClick={() => onAskAi(`How do I procure and format ${doc.name_en} for government schemes?`)}
-                    className="inline-flex items-center gap-1 text-[11px] text-amber-800 hover:underline font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-400 hover:underline font-medium cursor-pointer"
                   >
-                    <Sparkles className="w-3 h-3 text-amber-600" />
+                    <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                     <span>{language === 'en' ? 'Get AI Procurement Help' : 'एआई से सहायता लें'}</span>
                   </button>
                 </div>

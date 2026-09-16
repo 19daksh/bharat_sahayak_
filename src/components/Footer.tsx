@@ -22,9 +22,7 @@ export const Footer: React.FC = () => {
           {/* Col 1: Brand & Purpose */}
           <div className="md:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-600 flex items-center justify-center">
-                <Building2 className="w-4 h-4 text-white" />
-              </div>
+              <span className="text-xl" role="img" aria-label="India Flag">🇮🇳</span>
               <span className="text-base font-bold text-white font-serif">
                 {t.appName}
               </span>
@@ -155,23 +153,23 @@ export const Footer: React.FC = () => {
       {/* Safety & Legal Terms Modal */}
       {showDisclaimerModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
-          <div className="bg-white text-stone-900 border border-stone-200 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100 mb-4">
+          <div className="bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 mb-4">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-bold text-stone-900 text-sm font-serif">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="font-bold text-stone-900 dark:text-stone-100 text-sm font-serif">
                   Statutory Non-Government Civic Notice
                 </h3>
               </div>
               <button
                 onClick={() => setShowDisclaimerModal(false)}
-                className="text-stone-400 hover:text-stone-700 cursor-pointer"
+                className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs leading-relaxed text-stone-600">
+            <div className="space-y-3 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
               <p>
                 <strong>1. Independent Civic Technology Platform:</strong> Bharat Sahayak is an autonomous citizen-assistance utility developed to bridge information gaps and organize documentation. It is NOT affiliated with, authorized by, or an agency of the Government of India or any State Government.
               </p>
@@ -186,7 +184,7 @@ export const Footer: React.FC = () => {
             <div className="mt-6 flex justify-end">
               <button
                 onClick={() => setShowDisclaimerModal(false)}
-                className="px-4 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 bg-stone-900 dark:bg-amber-500 text-white dark:text-stone-950 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 Understood & Close
               </button>

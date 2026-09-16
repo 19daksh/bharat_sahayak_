@@ -21,6 +21,7 @@ interface AiAssistantProps {
   userId: string;
   profile: Profile | null;
   activeScheme: Scheme | null;
+  schemes?: Scheme[];
   setActiveScheme: (scheme: Scheme) => void;
   userDocuments: UserDocument[];
   applications: Application[];
@@ -33,6 +34,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
   userId,
   profile,
   activeScheme,
+  schemes = SCHEMES_DATA,
   setActiveScheme,
   userDocuments,
   applications,
@@ -213,12 +215,12 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
           <select
             value={activeScheme?.id || ''}
             onChange={(e) => {
-              const matched = SCHEMES_DATA.find(s => s.id === e.target.value);
-              setActiveScheme(matched || SCHEMES_DATA[0]);
+              const matched = schemes.find(s => s.id === e.target.value);
+              setActiveScheme(matched || schemes[0]);
             }}
             className="font-semibold text-stone-900 bg-white border border-stone-300 rounded-md px-2 py-1"
           >
-            {SCHEMES_DATA.map(s => (
+            {schemes.map(s => (
               <option key={s.id} value={s.id}>
                 {s.code} - {s.name_en.substring(0, 24)}...
               </option>
