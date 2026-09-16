@@ -1,0 +1,591 @@
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { 
+  Profile, 
+  UserDocument, 
+  ActionPlanItem, 
+  Application, 
+  ChatMessage, 
+  NotificationItem,
+  UserAuth 
+} from '../types';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+export const isSupabaseConfigured = Boolean(
+  supabaseUrl && 
+  supabaseAnonKey && 
+  !supabaseUrl.includes('YOUR_SUPABASE') &&
+  !supabaseAnonKey.includes('YOUR_SUPABASE')
+);
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null;
+
+// ==============================================================================
+// LOCAL STORAGE KEYS & DEFAULT CITIZEN PROFILE SEED
+// ==============================================================================
+const STORAGE_KEYS = {
+  AUTH: 'bharat_sahayak_auth',
+  PROFILE: 'bharat_sahayak_profile',
+  DOCUMENTS: 'bharat_sahayak_user_documents',
+  ACTION_PLANS: 'bharat_sahayak_action_plans',
+  APPLICATIONS: 'bharat_sahayak_applications',
+  CHAT: 'bharat_sahayak_chat_history',
+  NOTIFICATIONS: 'bharat_sahayak_notifications'
+};
+
+const DEFAULT_PROFILE: Profile = {
+  id: 'profile-demo-citizen',
+  user_id: 'user-demo-citizen',
+  full_name: 'Rajesh Kumar Verma',
+  age: 38,
+  gender: 'male',
+  state: 'Uttar Pradesh',
+  district: 'Varanasi',
+  rural_urban: 'rural',
+  occupation: 'Farmer',
+  annual_income: 140000,
+  education: '10th Pass',
+  caste_category: 'OBC',
+  marital_status: 'married',
+  is_differently_abled: false,
+  has_bpl_card: true,
+  land_ownership_acres: 2.2,
+  has_girl_child: true,
+  is_street_vendor: false,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString()
+};
+
+const DEFAULT_USER: UserAuth = {
+  id: 'user-demo-citizen',
+  email: 'citizen.bharat@gov.in',
+  role: 'citizen'
+};
+
+// ==============================================================================
+// AUTHENTICATION PROVIDER
+// ==============================================================================
+export async function getCurrentUser(): Promise<UserAuth | null> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+    return {
+      id: user.id,
+      email: user.email || '',
+      role: (user.user_metadata?.role as any) || 'citizen'
+    };
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.AUTH);
+  if (!stored) {
+    localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(DEFAULT_USER));
+    return DEFAULT_USER;
+  }
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return DEFAULT_USER;
+  }
+}
+
+export async function signUpUser(email: string, _password: string, fullName: string): Promise<UserAuth> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: _password,
+      options: {
+        data: { full_name: fullName, role: 'citizen' }
+      }
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error('Sign up failed');
+    return {
+      id: data.user.id,
+      email: data.user.email || email,
+      role: 'citizen'
+    };
+  }
+
+  // Local engine
+  const user: UserAuth = {
+    id: 'user-' + Math.random().toString(36).substring(2, 9),
+    email,
+    role: 'citizen'
+  };
+  localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
+  
+  // Create profile
+  const profile: Profile = {
+    ...DEFAULT_PROFILE,
+    id: 'profile-' + user.id,
+    user_id: user.id,
+    full_name: fullName,
+    updated_at: new Date().toISOString()
+  };
+  localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+
+  return user;
+}
+
+export async function signInUser(email: string, _password: string): Promise<UserAuth> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password: _password
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error('Sign in failed');
+    return {
+      id: data.user.id,
+      email: data.user.email || email,
+      role: (data.user.user_metadata?.role as any) || 'citizen'
+    };
+  }
+
+  const user: UserAuth = {
+    id: 'user-' + Math.random().toString(36).substring(2, 9),
+    email,
+    role: 'citizen'
+  };
+  localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
+  return user;
+}
+
+export async function signOutUser(): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    await supabase.auth.signOut();
+  }
+  localStorage.removeItem(STORAGE_KEYS.AUTH);
+}
+
+// ==============================================================================
+// CITIZEN PROFILE DATA LAYER
+// ==============================================================================
+export async function getProfile(userId: string): Promise<Profile> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+    if (!error && data) return data as Profile;
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.PROFILE);
+  if (!stored) {
+    const profile = { ...DEFAULT_PROFILE, user_id: userId };
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    return profile;
+  }
+  try {
+    const parsed = JSON.parse(stored);
+    return { ...DEFAULT_PROFILE, ...parsed, user_id: userId };
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
+export async function updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .select()
+      .single();
+    if (!error && data) return data as Profile;
+  }
+
+  const current = await getProfile(userId);
+  const updated: Profile = {
+    ...current,
+    ...updates,
+    updated_at: new Date().toISOString()
+  };
+  localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+  return updated;
+}
+
+// ==============================================================================
+// USER DOCUMENTS REPOSITORY
+// ==============================================================================
+export async function getUserDocuments(userId: string): Promise<UserDocument[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('user_documents')
+      .select('*')
+      .eq('user_id', userId);
+    if (!error && data) return data as UserDocument[];
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.DOCUMENTS);
+  if (!stored) {
+    // Seed basic documents as ready/missing
+    const initialDocs: UserDocument[] = [
+      {
+        id: 'udoc-1',
+        user_id: userId,
+        document_name: 'Aadhaar Card',
+        status: 'ready',
+        notes: 'Linked with bank and verified on UIDAI portal',
+        updated_at: new Date().toISOString()
+      },
+      {
+        id: 'udoc-2',
+        user_id: userId,
+        document_name: 'Bank Account Passbook (Aadhaar Seeded)',
+        status: 'ready',
+        notes: 'State Bank of India (Varanasi Branch)',
+        updated_at: new Date().toISOString()
+      },
+      {
+        id: 'udoc-3',
+        user_id: userId,
+        document_name: 'Land Ownership Records (Khatauni / RoR)',
+        status: 'ready',
+        notes: 'UP Bhulekh verified',
+        updated_at: new Date().toISOString()
+      },
+      {
+        id: 'udoc-4',
+        user_id: userId,
+        document_name: 'Ration Card (NFSA / BPL)',
+        status: 'missing',
+        notes: 'Need to collect updated digital copy from Tehsil',
+        updated_at: new Date().toISOString()
+      }
+    ];
+    localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(initialDocs));
+    return initialDocs;
+  }
+
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+}
+
+export async function toggleDocumentStatus(
+  userId: string, 
+  documentName: string, 
+  status: 'ready' | 'missing', 
+  notes?: string
+): Promise<UserDocument> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('user_documents')
+      .upsert({
+        user_id: userId,
+        document_name: documentName,
+        status,
+        notes: notes || '',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id, document_name' })
+      .select()
+      .single();
+    if (!error && data) return data as UserDocument;
+  }
+
+  const docs = await getUserDocuments(userId);
+  const existingIndex = docs.findIndex(d => d.document_name.toLowerCase() === documentName.toLowerCase());
+  
+  let updatedDoc: UserDocument;
+  if (existingIndex >= 0) {
+    updatedDoc = {
+      ...docs[existingIndex],
+      status,
+      notes: notes !== undefined ? notes : docs[existingIndex].notes,
+      updated_at: new Date().toISOString()
+    };
+    docs[existingIndex] = updatedDoc;
+  } else {
+    updatedDoc = {
+      id: 'udoc-' + Math.random().toString(36).substring(2, 9),
+      user_id: userId,
+      document_name: documentName,
+      status,
+      notes: notes || '',
+      updated_at: new Date().toISOString()
+    };
+    docs.push(updatedDoc);
+  }
+
+  localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
+  return updatedDoc;
+}
+
+// ==============================================================================
+// ACTION PLAN ITEMS REPOSITORY
+// ==============================================================================
+export async function getActionPlanItems(userId: string, schemeId?: string): Promise<ActionPlanItem[]> {
+  if (isSupabaseConfigured && supabase) {
+    let query = supabase.from('action_plan_items').select('*').eq('user_id', userId);
+    if (schemeId) query = query.eq('scheme_id', schemeId);
+    const { data, error } = await query;
+    if (!error && data) return data as ActionPlanItem[];
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
+  const allPlans: ActionPlanItem[] = stored ? JSON.parse(stored) : [];
+  if (schemeId) {
+    return allPlans.filter(p => p.scheme_id === schemeId);
+  }
+  return allPlans;
+}
+
+export async function saveActionPlanItems(userId: string, items: ActionPlanItem[]): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    await supabase.from('action_plan_items').upsert(items);
+    return;
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
+  let allPlans: ActionPlanItem[] = stored ? JSON.parse(stored) : [];
+  
+  for (const item of items) {
+    const idx = allPlans.findIndex(p => p.user_id === userId && p.scheme_id === item.scheme_id && p.step_number === item.step_number);
+    if (idx >= 0) {
+      allPlans[idx] = item;
+    } else {
+      allPlans.push(item);
+    }
+  }
+  localStorage.setItem(STORAGE_KEYS.ACTION_PLANS, JSON.stringify(allPlans));
+}
+
+// ==============================================================================
+// APPLICATIONS TRACKER REPOSITORY
+// ==============================================================================
+export async function getApplications(userId: string): Promise<Application[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('applications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('applied_date', { ascending: false });
+    if (!error && data) return data as Application[];
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.APPLICATIONS);
+  if (!stored) {
+    // Initial real application sample for user
+    const initialApps: Application[] = [
+      {
+        id: 'app-sample-1',
+        user_id: userId,
+        scheme_id: 'scheme-pm-kisan',
+        reference_number: 'PMK-UP-2026-88194',
+        applied_date: '2026-01-15',
+        status: 'under_review',
+        portal_url: 'https://pmkisan.gov.in',
+        notes: 'e-KYC verified with mobile OTP. Waiting for state level approval.',
+        created_at: '2026-01-15T10:00:00.000Z',
+        updated_at: '2026-02-10T14:30:00.000Z'
+      }
+    ];
+    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(initialApps));
+    return initialApps;
+  }
+
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+}
+
+export async function createApplication(
+  userId: string, 
+  schemeId: string, 
+  referenceNumber: string, 
+  portalUrl: string, 
+  notes: string = ''
+): Promise<Application> {
+  const newApp: Application = {
+    id: 'app-' + Math.random().toString(36).substring(2, 9),
+    user_id: userId,
+    scheme_id: schemeId,
+    reference_number: referenceNumber,
+    applied_date: new Date().toISOString().split('T')[0],
+    status: 'submitted',
+    portal_url: portalUrl,
+    notes,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('applications')
+      .insert(newApp)
+      .select()
+      .single();
+    if (!error && data) return data as Application;
+  }
+
+  const apps = await getApplications(userId);
+  apps.unshift(newApp);
+  localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+  return newApp;
+}
+
+export async function updateApplication(
+  userId: string, 
+  applicationId: string, 
+  updates: Partial<Application>
+): Promise<Application> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('applications')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', applicationId)
+      .eq('user_id', userId)
+      .select()
+      .single();
+    if (!error && data) return data as Application;
+  }
+
+  const apps = await getApplications(userId);
+  const idx = apps.findIndex(a => a.id === applicationId);
+  if (idx === -1) throw new Error('Application not found');
+  
+  const updated: Application = {
+    ...apps[idx],
+    ...updates,
+    updated_at: new Date().toISOString()
+  };
+  apps[idx] = updated;
+  localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+  return updated;
+}
+
+export async function deleteApplication(userId: string, applicationId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    await supabase
+      .from('applications')
+      .delete()
+      .eq('id', applicationId)
+      .eq('user_id', userId);
+    return;
+  }
+
+  const apps = await getApplications(userId);
+  const filtered = apps.filter(a => a.id !== applicationId);
+  localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(filtered));
+}
+
+// ==============================================================================
+// CHAT HISTORY REPOSITORY
+// ==============================================================================
+export async function getChatHistory(userId: string): Promise<ChatMessage[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('chat_history')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+    if (!error && data) return data as ChatMessage[];
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.CHAT);
+  if (!stored) return [];
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+}
+
+export async function saveChatMessage(
+  userId: string, 
+  role: 'user' | 'assistant' | 'system', 
+  content: string, 
+  contextSchemeId?: string
+): Promise<ChatMessage> {
+  const newMsg: ChatMessage = {
+    id: 'msg-' + Math.random().toString(36).substring(2, 9),
+    user_id: userId,
+    role,
+    content,
+    context_scheme_id: contextSchemeId,
+    created_at: new Date().toISOString()
+  };
+
+  if (isSupabaseConfigured && supabase) {
+    await supabase.from('chat_history').insert(newMsg);
+  }
+
+  const history = await getChatHistory(userId);
+  history.push(newMsg);
+  localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(history));
+  return newMsg;
+}
+
+// ==============================================================================
+// NOTIFICATIONS REPOSITORY
+// ==============================================================================
+export async function getNotifications(userId: string): Promise<NotificationItem[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (!error && data) return data as NotificationItem[];
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+  if (!stored) {
+    const initialNotes: NotificationItem[] = [
+      {
+        id: 'notif-1',
+        user_id: userId,
+        title_en: 'PM-KISAN Next Installment Expected',
+        title_hi: 'पीएम-किसान अगली किस्त अपेक्षित',
+        message_en: 'Make sure your Aadhaar e-KYC is active to receive the upcoming 17th installment.',
+        message_hi: 'आगामी 17वीं किस्त प्राप्त करने के लिए सुनिश्चित करें कि आपका आधार ई-केवाईसी सक्रिय है।',
+        type: 'info',
+        is_read: false,
+        link: '/schemes/pm-kisan',
+        created_at: new Date().toISOString()
+      },
+      {
+        id: 'notif-2',
+        user_id: userId,
+        title_en: 'Document Checklist Updated',
+        title_hi: 'दस्तावेज चेकलिस्ट अपडेट हुई',
+        message_en: 'You have 3 documents marked Ready out of 4 required for your top schemes.',
+        message_hi: 'आपकी शीर्ष योजनाओं के लिए आवश्यक 4 में से 3 दस्तावेज तैयार चिह्नित हैं।',
+        type: 'success',
+        is_read: false,
+        link: '/documents',
+        created_at: new Date().toISOString()
+      }
+    ];
+    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(initialNotes));
+    return initialNotes;
+  }
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+}
+
+export async function markNotificationAsRead(userId: string, notificationId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', notificationId)
+      .eq('user_id', userId);
+  }
+
+  const notes = await getNotifications(userId);
+  const updated = notes.map(n => n.id === notificationId ? { ...n, is_read: true } : n);
+  localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(updated));
+}
