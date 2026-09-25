@@ -19,6 +19,7 @@ import { useTranslation } from '../lib/i18n';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { Profile } from '../types';
 import { useTheme } from '../lib/theme';
+import { BrandLogo } from './BrandLogo';
 
 interface NavbarProps {
   activeTab: 'discover' | 'verify' | 'prepare' | 'apply' | 'track' | 'assistant';
@@ -58,7 +59,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Top micro-bar with official disclaimer, database status, theme toggle, and language */}
       <div className="bg-stone-900 dark:bg-stone-950 text-stone-300 dark:text-stone-400 text-xs px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-stone-800">
         <div className="flex items-center gap-2">
-          <span className="text-sm" role="img" aria-label="India Flag">🇮🇳</span>
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <p className="line-clamp-1">
             <strong className="text-white font-medium">Bharat Sahayak</strong> — {t.tagline}
@@ -112,33 +112,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Main Navigation bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand Identity with Indian Flag */}
+        <div className="flex items-center justify-between h-16 gap-3">
+          {/* Brand Identity with Indian Flag Logo: 🇮🇳 Bharat Sahayak */}
           <div 
             id="brand-logo-container"
             onClick={() => setActiveTab('discover')}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            className="cursor-pointer group hover:opacity-95 transition-opacity shrink-0"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-600 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              <span className="text-xl" role="img" aria-label="India Flag">🇮🇳</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-lg font-bold tracking-tight text-stone-900 dark:text-white font-serif">
-                  {t.appName}
-                </span>
-                <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  Civic-Tech
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 hidden sm:block">
-                National Welfare Delivery Companion
-              </p>
-            </div>
+            <BrandLogo flagSize={28} showTag={true} showSubtitle={true} />
           </div>
 
-          {/* Core 5-Stage Journey Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          {/* Core 5-Stage Journey Navigation - Desktop */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 shrink min-w-0">
             {navItems.map((item, idx) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -147,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={item.id}
                   id={`nav-tab-${item.id}`}
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-semibold tracking-normal transition-all cursor-pointer whitespace-nowrap ${
                     isActive
                       ? item.highlight 
                         ? 'bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200 shadow-xs ring-1 ring-amber-300 dark:ring-amber-700' 
@@ -157,11 +142,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                         : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
-                  <span className="text-[10px] opacity-70 font-mono">0{idx + 1}.</span>
-                  <Icon className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline text-[10px] opacity-70 font-mono">0{idx + 1}.</span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{item.label}</span>
                   {item.count !== undefined && (
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    <span className={`hidden xl:inline text-[10px] px-1.5 py-0.2 rounded-full ${
                       isActive 
                         ? 'bg-stone-700 dark:bg-stone-300 text-white dark:text-stone-900' 
                         : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'
@@ -175,18 +160,34 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* User Profile & Auth Trigger */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Theme Toggle Button */}
+            <button
+              id="btn-header-theme-toggle"
+              type="button"
+              onClick={toggleTheme}
+              className="flex items-center justify-center w-8 h-8 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition-colors cursor-pointer shrink-0"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-stone-600 dark:text-stone-300" />
+              )}
+            </button>
+
             <button
               id="btn-user-profile-header"
               onClick={() => setActiveTab('verify')}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700/80 text-xs text-stone-800 dark:text-stone-200 transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700/80 text-xs text-stone-800 dark:text-stone-200 transition-colors cursor-pointer shrink-0"
             >
-              <div className="w-6 h-6 rounded-full bg-stone-200 dark:bg-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-300">
+              <div className="w-6 h-6 rounded-full bg-stone-200 dark:bg-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-300 shrink-0">
                 <User className="w-3.5 h-3.5" />
               </div>
-              <div className="text-left hidden lg:block">
-                <p className="font-semibold line-clamp-1">{profile?.full_name || 'Citizen'}</p>
-                <p className="text-[10px] text-stone-500 dark:text-stone-400">{profile?.occupation || 'Registered Profile'}</p>
+              <div className="text-left hidden md:block">
+                <p className="font-semibold line-clamp-1 text-xs">{profile?.full_name || 'Citizen'}</p>
+                <p className="text-[10px] text-stone-500 dark:text-stone-400 line-clamp-1">{profile?.occupation || 'Registered Profile'}</p>
               </div>
             </button>
 
@@ -196,7 +197,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   id="btn-nav-signout"
                   onClick={onSignOut}
-                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer"
+                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
                   title="Sign Out / लॉगआउट"
                 >
                   <LogOut className="w-3.5 h-3.5 text-red-500" />
@@ -206,10 +207,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   id="btn-nav-signin"
                   onClick={onOpenAuth}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-amber-500 dark:hover:bg-amber-600 text-white dark:text-stone-950 text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-amber-500 dark:hover:bg-amber-600 text-white dark:text-stone-950 text-xs font-bold transition-colors cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>{language === 'hi' ? 'खाता / लॉगिन' : 'Sign In'}</span>
+                  <span>{language === 'hi' ? 'लॉगिन' : 'Sign In'}</span>
                 </button>
               )
             )}
@@ -217,27 +218,42 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Sub-Navigation Bar */}
-      <div className="md:hidden flex items-center justify-between overflow-x-auto px-4 py-2 bg-stone-50 dark:bg-stone-900/90 border-t border-stone-200 dark:border-stone-800 scrollbar-none gap-2">
-        {navItems.map((item, idx) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              id={`nav-mobile-${item.id}`}
-              onClick={() => setActiveTab(item.id)}
-              className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                isActive
-                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
-                  : 'bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+      {/* Tablet & Mobile Sub-Navigation Bar */}
+      <div className="lg:hidden border-t border-stone-200 dark:border-stone-800 bg-stone-50/95 dark:bg-stone-900/95 px-3 py-2 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1.5 min-w-max mx-auto justify-start sm:justify-center">
+          {navItems.map((item, idx) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                id={`nav-mobile-${item.id}`}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? item.highlight
+                      ? 'bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-200 shadow-xs ring-1 ring-amber-300 dark:ring-amber-700'
+                      : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                    : item.highlight
+                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                      : 'bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-700'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+                {item.count !== undefined && (
+                  <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-semibold ${
+                    isActive
+                      ? 'bg-stone-700 dark:bg-stone-300 text-white dark:text-stone-900'
+                      : 'bg-stone-200 dark:bg-stone-700 text-stone-600 dark:text-stone-300'
+                  }`}>
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </header>
   );

@@ -14,6 +14,7 @@ import { UserDocument, Scheme } from '../types';
 import { SCHEMES_DATA } from '../data/schemes';
 import { toggleDocumentStatus } from '../lib/supabase';
 import { useTranslation } from '../lib/i18n';
+import { addRecentActivity } from '../lib/activity';
 
 interface DocumentCenterProps {
   userId: string;
@@ -82,6 +83,27 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
         }
         return [...prev, updated];
       });
+
+      // Track recent activity for dashboard
+      if (targetStatus === 'ready') {
+        addRecentActivity({
+          action_type: 'upload_document',
+          title_en: `Uploaded ${docName}`,
+          title_hi: `${docName} तैयार किया`,
+          description_en: 'Self-certified document readiness for schemes',
+          description_hi: 'योजनाओं हेतु दस्तावेज तैयारी स्व-प्रमाणित की',
+          link_tab: 'prepare'
+        });
+      } else {
+        addRecentActivity({
+          action_type: 'upload_document',
+          title_en: `Updated ${docName}`,
+          title_hi: `${docName} अपडेट किया`,
+          description_en: 'Marked document as pending',
+          description_hi: 'दस्तावेज बाकी चिह्नित किया',
+          link_tab: 'prepare'
+        });
+      }
     } catch (err) {
       console.error('Error toggling document:', err);
     }
@@ -116,16 +138,16 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-serif">
+        <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
           {t.documentsTitle}
         </h2>
-        <p className="text-sm text-stone-600 dark:text-stone-300 max-w-3xl mt-1">
+        <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 max-w-3xl mt-1 leading-relaxed">
           {t.documentsSubtitle}
         </p>
       </div>
 
       {/* Mandatory Civic Disclaimer Banner */}
-      <div className="mb-8 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-2xs">
+      <div className="mb-6 sm:mb-8 p-3.5 sm:p-4 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-2xs">
         <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
         <div>
           <strong className="font-semibold">{language === 'en' ? 'Civic Self-Certification Protocol:' : 'नागरिक स्व-प्रमाणन प्रोटोकॉल:'}</strong>
@@ -135,27 +157,27 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
         </div>
       </div>
 
-      {/* Readiness Stats Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
-          <p className="text-xs text-stone-500 dark:text-stone-400 font-medium">{t.totalRequired}</p>
-          <p className="text-2xl font-bold text-stone-900 dark:text-stone-100 mt-1">{totalMasterDocs}</p>
-          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Across 9 national welfare schemes</p>
+      {/* Readiness Stats Strip - Responsive 2x2 on mobile, 4 across on desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3.5 sm:p-4">
+          <p className="text-[11px] sm:text-xs text-stone-500 dark:text-stone-400 font-medium">{t.totalRequired}</p>
+          <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 mt-1">{totalMasterDocs}</p>
+          <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">Across 9 national welfare schemes</p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-4">
-          <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">{t.readyCount}</p>
-          <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{readyCount}</p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5">Self-certified ready for upload</p>
+        <div className="bg-white dark:bg-stone-900 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-3.5 sm:p-4">
+          <p className="text-[11px] sm:text-xs text-emerald-700 dark:text-emerald-400 font-medium">{t.readyCount}</p>
+          <p className="text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{readyCount}</p>
+          <p className="text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5 truncate">Self-certified ready for upload</p>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/80 rounded-xl p-4">
-          <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">{t.missingCount}</p>
-          <p className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1">{missingCount}</p>
-          <p className="text-[11px] text-amber-600 dark:text-amber-500 mt-0.5">Need procurement or updates</p>
+        <div className="bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800/80 rounded-xl p-3.5 sm:p-4">
+          <p className="text-[11px] sm:text-xs text-amber-700 dark:text-amber-400 font-medium">{t.missingCount}</p>
+          <p className="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1">{missingCount}</p>
+          <p className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-500 mt-0.5 truncate">Need procurement or updates</p>
         </div>
 
-        <div className="bg-stone-900 dark:bg-stone-800 text-white rounded-xl p-4 flex flex-col justify-between">
+        <div className="bg-stone-900 dark:bg-stone-800 text-white rounded-xl p-3.5 sm:p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>Readiness Score</span>
             <span>{readinessPercent}%</span>
@@ -166,7 +188,7 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
               style={{ width: `${readinessPercent}%` }}
             ></div>
           </div>
-          <p className="text-[10px] text-stone-400">Higher readiness speeds up CSC visits</p>
+          <p className="text-[10px] text-stone-400 truncate">Higher readiness speeds up CSC visits</p>
         </div>
       </div>
 
@@ -240,12 +262,12 @@ export const DocumentCenter: React.FC<DocumentCenterProps> = ({
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {/* Info Left */}
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <FileText className={`w-4 h-4 ${isReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'}`} />
-                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 font-serif">
+                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                    <FileText className={`w-4 h-4 shrink-0 ${isReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'}`} />
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                       {language === 'en' ? doc.name_en : doc.name_hi}
                     </h3>
-                    <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full uppercase ${
+                    <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full uppercase shrink-0 ${
                       isReady 
                         ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300' 
                         : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'

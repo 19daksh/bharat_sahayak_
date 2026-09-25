@@ -193,3 +193,24 @@ export interface UserAuth {
   email: string;
   role: 'citizen' | 'sahayak_agent' | 'admin';
 }
+
+export type ActivityActionType = 
+  | 'view_scheme' 
+  | 'upload_document' 
+  | 'update_profile' 
+  | 'action_plan' 
+  | 'application' 
+  | 'ask_ai';
+
+export interface RecentActivity {
+  id: string;
+  action_type: ActivityActionType;
+  title_en: string;
+  title_hi: string;
+  description_en?: string;
+  description_hi?: string;
+  timestamp: string;
+  link_tab?: 'discover' | 'verify' | 'prepare' | 'apply' | 'track' | 'assistant';
+  scheme_code?: string;
+  scheme_id?: string;
+}

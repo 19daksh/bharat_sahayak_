@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { SCHEMES_DATA } from '../data/schemes';
 import { useTranslation } from '../lib/i18n';
+import { BrandLogo } from './BrandLogo';
 
 export const Footer: React.FC = () => {
   const { language, setLanguage, t } = useTranslation();
@@ -21,12 +22,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Col 1: Brand & Purpose */}
           <div className="md:col-span-2 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <span className="text-xl" role="img" aria-label="India Flag">🇮🇳</span>
-              <span className="text-base font-bold text-white font-serif">
-                {t.appName}
-              </span>
-            </div>
+            <BrandLogo flagSize={28} showTag={false} showSubtitle={false} textColor="text-white" />
             <p className="text-stone-400 text-xs leading-relaxed max-w-md">
               {t.tagline} {t.heroSubtitle}
             </p>
@@ -157,7 +153,7 @@ export const Footer: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 mb-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="font-bold text-stone-900 dark:text-stone-100 text-sm font-serif">
+                <h3 className="font-bold text-stone-900 dark:text-stone-100 text-sm tracking-tight">
                   Statutory Non-Government Civic Notice
                 </h3>
               </div>

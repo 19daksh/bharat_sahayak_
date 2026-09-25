@@ -98,58 +98,66 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
       user_id: userId,
       role: 'user',
       content: text,
-      context_scheme_id: activeScheme?.id,
       created_at: new Date().toISOString()
     };
     setMessages(prev => [...prev, userMsg]);
 
     try {
-      await saveChatMessage(userId, 'user', text, activeScheme?.id);
+      // Save user message in Supabase
+      await saveChatMessage(userId, 'user', text);
 
-      // Evaluate eligibility for active scheme if selected
-      const eligibilityResult = activeScheme ? evaluateEligibility(profile, activeScheme) : null;
-
-      // Call secure server-side API
-      const response = await fetch('/api/assistant', {
+      // Call server-side Gemini route
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
+          language,
           profile,
-          scheme: activeScheme,
-          eligibilityResult,
+          activeScheme: activeScheme || schemes[0],
           userDocuments,
-          applications,
-          language
+          applications
         })
       });
 
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}`);
+      }
+
       const data = await response.json();
-      const replyContent = data.response || 'Unable to process at this moment. Please check official portal.';
+      const assistantReply = data.reply;
 
-      const assistantMsg: ChatMessage = {
-        id: 'msg-res-' + Date.now(),
-        user_id: userId,
-        role: 'assistant',
-        content: replyContent,
-        context_scheme_id: activeScheme?.id,
-        created_at: new Date().toISOString()
-      };
+      // Save assistant reply
+      await saveChatMessage(userId, 'assistant', assistantReply);
 
-      setMessages(prev => [...prev, assistantMsg]);
-      await saveChatMessage(userId, 'assistant', replyContent, activeScheme?.id);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: 'msg-reply-' + Date.now(),
+          user_id: userId,
+          role: 'assistant',
+          content: assistantReply,
+          created_at: new Date().toISOString()
+        }
+      ]);
     } catch (err) {
-      console.error('AI Assistant Fetch Error:', err);
-      const errorMsg: ChatMessage = {
-        id: 'msg-err-' + Date.now(),
-        user_id: userId,
-        role: 'assistant',
-        content: language === 'hi' 
-          ? 'क्षमा करें, सर्वर से संपर्क करने में कठिनाई हुई। कृपया कुछ समय बाद पुनः प्रयास करें।'
-          : 'Sorry, could not connect to the guidance service. Please verify your connection or visit the official portal directly.',
-        created_at: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, errorMsg]);
+      console.error('Chat error:', err);
+      // Fallback deterministic response grounded in loaded schemes
+      const fallbackReply = language === 'hi'
+        ? `योजना संबंधी जानकारी:\n\nवर्तमान में चयनित योजना **${activeScheme?.name_hi || 'राष्ट्रीय योजना'}** है। आधिकारिक आवेदन पोर्टल: ${activeScheme?.official_portal_url || 'https://india.gov.in'}। अधिक विवरण के लिए कार्य योजना टैब पर जाएं।`
+        : `Guidance Summary:\n\nCurrently focused on **${activeScheme?.name_en || 'National Scheme'}**. Official submission portal: ${activeScheme?.official_portal_url || 'https://india.gov.in'}. Please navigate to Step 4 of the Action Plan tab to complete your submission.`;
+
+      await saveChatMessage(userId, 'assistant', fallbackReply);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: 'msg-fallback-' + Date.now(),
+          user_id: userId,
+          role: 'assistant',
+          content: fallbackReply,
+          created_at: new Date().toISOString()
+        }
+      ]);
     } finally {
       setIsSending(false);
     }
@@ -191,34 +199,34 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-4 h-4 text-amber-500" />
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded">
               Civic Intelligence Agent
             </span>
           </div>
-          <h2 className="text-2xl font-bold text-stone-900 font-serif">
+          <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {t.assistantTitle}
           </h2>
-          <p className="text-xs text-stone-600 max-w-2xl mt-0.5">
+          <p className="text-xs text-stone-600 dark:text-stone-300 max-w-2xl mt-0.5">
             {t.assistantSubtitle}
           </p>
         </div>
 
         {/* Active Context Scheme Selector */}
-        <div className="flex items-center gap-2 bg-stone-50 border border-stone-200 p-2 rounded-xl text-xs">
-          <span className="text-stone-500 font-medium">Scheme Focus:</span>
+        <div className="flex items-center gap-2 bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 p-2 rounded-xl text-xs">
+          <span className="text-stone-500 dark:text-stone-400 font-medium">Scheme Focus:</span>
           <select
             value={activeScheme?.id || ''}
             onChange={(e) => {
               const matched = schemes.find(s => s.id === e.target.value);
               setActiveScheme(matched || schemes[0]);
             }}
-            className="font-semibold text-stone-900 bg-white border border-stone-300 rounded-md px-2 py-1"
+            className="font-semibold text-stone-900 dark:text-stone-100 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 rounded-md px-2 py-1"
           >
             {schemes.map(s => (
               <option key={s.id} value={s.id}>
@@ -230,18 +238,18 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
       </div>
 
       {/* Safety Protocol Banner */}
-      <div className="mb-6 p-3 rounded-xl bg-stone-100 border border-stone-200 text-[11px] text-stone-600 flex items-start gap-2.5">
-        <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+      <div className="mb-6 p-3 rounded-xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-[11px] text-stone-600 dark:text-stone-300 flex items-start gap-2.5">
+        <ShieldAlert className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
         <div>
-          <strong className="text-stone-900 font-semibold">{language === 'en' ? 'Statutory Civic Safety Boundary:' : 'नागरिक सुरक्षा सीमा:'}</strong>{' '}
+          <strong className="text-stone-900 dark:text-stone-100 font-semibold">{language === 'en' ? 'Statutory Civic Safety Boundary:' : 'नागरिक सुरक्षा सीमा:'}</strong>{' '}
           {t.safetyNotice}
         </div>
       </div>
 
       {/* Main Chat Box */}
-      <div className="bg-white border border-stone-200 rounded-2xl shadow-xs flex flex-col h-[560px] overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs flex flex-col h-[560px] overflow-hidden">
         {/* Messages List Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-stone-50/50">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-stone-50/50 dark:bg-stone-950/50">
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
             return (
@@ -251,7 +259,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
               >
                 {/* Avatar */}
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                  isUser ? 'bg-stone-900 text-white' : 'bg-amber-500 text-stone-950 shadow-2xs'
+                  isUser ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' : 'bg-amber-500 text-stone-950 shadow-2xs'
                 }`}>
                   {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                 </div>
@@ -259,11 +267,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
                 {/* Message Bubble */}
                 <div className={`p-4 rounded-2xl text-xs ${
                   isUser 
-                    ? 'bg-stone-900 text-white rounded-tr-xs' 
-                    : 'bg-white border border-stone-200 text-stone-900 shadow-2xs rounded-tl-xs'
+                    ? 'bg-stone-900 dark:bg-stone-800 text-white rounded-tr-xs' 
+                    : 'bg-white dark:bg-stone-800/90 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 shadow-2xs rounded-tl-xs'
                 }`}>
                   {renderFormattedContent(msg.content)}
-                  <span className={`block text-[9px] mt-2 font-mono ${isUser ? 'text-stone-400 text-right' : 'text-stone-400'}`}>
+                  <span className={`block text-[9px] mt-2 font-mono ${isUser ? 'text-stone-400 dark:text-stone-400 text-right' : 'text-stone-400 dark:text-stone-400'}`}>
                     {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -276,8 +284,8 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
               <div className="w-7 h-7 rounded-full bg-amber-500 text-stone-950 flex items-center justify-center shrink-0 animate-pulse">
                 <Bot className="w-4 h-4" />
               </div>
-              <div className="p-3.5 bg-white border border-stone-200 rounded-2xl rounded-tl-xs text-xs text-stone-600 flex items-center gap-2">
-                <RefreshCw className="w-3.5 h-3.5 text-amber-600 animate-spin" />
+              <div className="p-3.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-2xl rounded-tl-xs text-xs text-stone-600 dark:text-stone-300 flex items-center gap-2">
+                <RefreshCw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-spin" />
                 <span>
                   {language === 'en' ? 'Evaluating citizen parameters & formulating guidance...' : 'नागरिक मापदंडों का विश्लेषण एवं मार्गदर्शन तैयार हो रहा है...'}
                 </span>
@@ -289,15 +297,15 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
         </div>
 
         {/* Quick Suggested Queries */}
-        <div className="px-4 py-2 bg-stone-100/70 border-t border-stone-200 flex items-center gap-2 overflow-x-auto scrollbar-none">
-          <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider shrink-0">
+        <div className="px-4 py-2 bg-stone-100/70 dark:bg-stone-850 dark:bg-stone-800/90 border-t border-stone-200 dark:border-stone-700 flex items-center gap-2 overflow-x-auto scrollbar-none">
+          <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold uppercase tracking-wider shrink-0">
             {language === 'en' ? 'Quick Prompts:' : 'त्वरित प्रश्न:'}
           </span>
           {quickQuestions.map((q, idx) => (
             <button
               key={idx}
               onClick={() => handleSendMessage(q)}
-              className="shrink-0 px-2.5 py-1 rounded-full bg-white border border-stone-200 hover:border-amber-400 text-stone-800 text-[11px] font-medium transition-colors cursor-pointer"
+              className="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:border-amber-400 dark:hover:border-amber-400 text-stone-800 dark:text-stone-200 text-[11px] font-medium transition-colors cursor-pointer"
             >
               {q}
             </button>
@@ -305,7 +313,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 bg-white border-t border-stone-200">
+        <div className="p-3 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -320,13 +328,13 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
               onChange={(e) => setInputMessage(e.target.value)}
               placeholder={t.assistantPlaceholder}
               disabled={isSending}
-              className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white transition-all"
+              className="flex-1 px-4 py-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-900 dark:focus:ring-amber-500 focus:bg-white dark:focus:bg-stone-800 transition-all"
             />
             <button
               id="btn-ai-chat-send"
               type="submit"
               disabled={isSending || !inputMessage.trim()}
-              className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
+              className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
             >
               <span>{t.send}</span>
               <Send className="w-3.5 h-3.5" />

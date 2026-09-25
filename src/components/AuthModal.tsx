@@ -3,6 +3,7 @@ import { X, Mail, Lock, User, AlertCircle, CheckCircle2, ArrowRight, Shield, Log
 import { useTranslation } from '../lib/i18n';
 import { signInUser, signUpUser, supabase, isSupabaseConfigured } from '../lib/supabase';
 import { UserAuth } from '../types';
+import { BrandLogo } from './BrandLogo';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -108,8 +109,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuc
         {/* Header Ribbon */}
         <div className="bg-stone-900 dark:bg-stone-950 px-6 py-4 flex items-center justify-between text-white border-b border-stone-800">
           <div className="flex items-center gap-2">
-            <span className="text-base" role="img" aria-label="India Flag">🇮🇳</span>
-            <span className="font-serif font-bold text-base tracking-wide">Bharat Sahayak</span>
+            <BrandLogo flagSize={28} showTag={false} showSubtitle={false} textColor="text-white" />
             <span className="text-[10px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
               Auth
             </span>
@@ -154,7 +154,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuc
         {/* Content Body */}
         <div className="p-6">
           <div className="mb-4">
-            <h2 className="text-lg font-bold font-serif text-stone-900 dark:text-stone-100">
+            <h2 className="text-lg font-bold tracking-tight text-stone-900 dark:text-stone-100">
               {mode === 'signin' && (language === 'hi' ? 'अपने खाते में प्रवेश करें' : 'Access Citizen Account')}
               {mode === 'signup' && (language === 'hi' ? 'भारत सहायक पर पंजीकरण करें' : 'Register Citizen Account')}
               {mode === 'forgot' && (language === 'hi' ? 'पासवर्ड रीसेट करें' : 'Reset Account Password')}

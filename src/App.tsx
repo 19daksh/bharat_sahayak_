@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { I18nProvider, useTranslation } from './lib/i18n';
+import { ThemeProvider } from './lib/theme';
 import { Navbar } from './components/Navbar';
 import { JourneyBanner } from './components/JourneyBanner';
 import { SchemeDirectory } from './components/SchemeDirectory';
@@ -9,9 +10,11 @@ import { ActionPlanView } from './components/ActionPlanView';
 import { ApplicationTracker } from './components/ApplicationTracker';
 import { AiAssistant } from './components/AiAssistant';
 import { Footer } from './components/Footer';
+import { BrandLogo } from './components/BrandLogo';
 import { SCHEMES_DATA } from './data/schemes';
 import { Profile, Scheme, UserDocument, Application } from './types';
 import { getCurrentUser, getProfile, getUserDocuments, getApplications, getSchemes } from './lib/supabase';
+import { addRecentActivity } from './lib/activity';
 import { RefreshCw } from 'lucide-react';
 
 export type ActiveTab = 'discover' | 'verify' | 'prepare' | 'apply' | 'track' | 'assistant';
@@ -56,6 +59,16 @@ function MainApp() {
 
   // Handler to jump to Action Plan for a chosen scheme
   const handleOpenActionPlan = (scheme: Scheme) => {
+    addRecentActivity({
+      action_type: 'view_scheme',
+      title_en: `Viewed ${scheme.code}`,
+      title_hi: `${scheme.code} योजना देखी`,
+      description_en: scheme.name_en,
+      description_hi: scheme.name_hi,
+      link_tab: 'apply',
+      scheme_code: scheme.code,
+      scheme_id: scheme.id
+    });
     setActiveScheme(scheme);
     setActiveTab('apply');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -77,15 +90,10 @@ function MainApp() {
 
   if (loading || !profile) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-xl bg-stone-900 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <RefreshCw className="w-6 h-6 text-amber-400 animate-spin" />
-          </div>
-          <p className="text-sm font-semibold text-stone-900 font-serif">
-            {t.appName}
-          </p>
-          <p className="text-xs text-stone-500 mt-1">
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center transition-colors">
+        <div className="text-center animate-pulse">
+          <BrandLogo flagSize={36} showTag={false} showSubtitle={false} className="justify-center mb-3" />
+          <p className="text-xs text-stone-500 dark:text-stone-400">
             Loading verified civic welfare engine...
           </p>
         </div>
@@ -94,7 +102,7 @@ function MainApp() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50/50 text-stone-900 font-sans antialiased selection:bg-amber-200 selection:text-stone-900">
+    <div className="min-h-screen flex flex-col bg-stone-50/50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 font-sans antialiased selection:bg-amber-200 selection:text-stone-900 transition-colors overflow-x-hidden w-full">
       {/* Navigation Bar */}
       <Navbar 
         activeTab={activeTab} 
@@ -117,6 +125,7 @@ function MainApp() {
             onSelectScheme={handleOpenActionPlan}
             onOpenActionPlan={handleOpenActionPlan}
             onAskAboutScheme={handleAskAboutScheme}
+            onNavigateTab={setActiveTab}
           />
         )}
 
@@ -189,8 +198,10 @@ function MainApp() {
 
 export default function App() {
   return (
-    <I18nProvider>
-      <MainApp />
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <MainApp />
+      </I18nProvider>
+    </ThemeProvider>
   );
 }

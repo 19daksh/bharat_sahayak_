@@ -17,6 +17,7 @@ import { SCHEMES_DATA } from '../data/schemes';
 import { evaluateEligibility } from '../lib/eligibility';
 import { updateProfile } from '../lib/supabase';
 import { useTranslation } from '../lib/i18n';
+import { addRecentActivity } from '../lib/activity';
 
 interface ProfileEligibilityViewProps {
   profile: Profile;
@@ -71,6 +72,17 @@ export const ProfileEligibilityView: React.FC<ProfileEligibilityViewProps> = ({
       const updated = await updateProfile(formData.user_id, formData);
       setProfile(updated);
       setSavedSuccess(true);
+
+      // Track recent activity for dashboard
+      addRecentActivity({
+        action_type: 'update_profile',
+        title_en: 'Updated Citizen Profile',
+        title_hi: 'नागरिक प्रोफ़ाइल अपडेट की',
+        description_en: `Saved demographics & socio-economic profile (${completeness}% complete)`,
+        description_hi: `जनसांख्यिकी व सामाजिक-आर्थिक विवरण सहेजे (${completeness}% पूर्ण)`,
+        link_tab: 'verify'
+      });
+
       setTimeout(() => setSavedSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to save profile:', err);
@@ -82,11 +94,11 @@ export const ProfileEligibilityView: React.FC<ProfileEligibilityViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-colors">
       {/* Title & Introduction */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-100 font-serif">
+      <div className="mb-6 sm:mb-8">
+        <h2 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
           {t.profileTitle} & {t.journeyVerify}
         </h2>
-        <p className="text-sm text-stone-600 dark:text-stone-300 max-w-3xl mt-1">
+        <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 max-w-3xl mt-1 leading-relaxed">
           {t.profileSubtitle}
         </p>
       </div>
@@ -311,7 +323,7 @@ export const ProfileEligibilityView: React.FC<ProfileEligibilityViewProps> = ({
         {/* Right Column: Deterministic Eligibility Results Matrix (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 font-serif flex items-center gap-2">
+            <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 tracking-tight flex items-center gap-2">
               <Sliders className="w-4 h-4 text-stone-700 dark:text-stone-300" />
               <span>{t.criteriaBreakdown} ({schemes.length} Schemes)</span>
             </h3>
@@ -359,7 +371,7 @@ export const ProfileEligibilityView: React.FC<ProfileEligibilityViewProps> = ({
                           ({scheme.financial_benefit_amount || 'Central Benefit'})
                         </span>
                       </div>
-                      <p className="text-xs text-stone-600 dark:text-stone-300 line-clamp-1 font-serif">
+                      <p className="text-xs text-stone-600 dark:text-stone-300 line-clamp-1">
                         {language === 'en' ? scheme.name_en : scheme.name_hi}
                       </p>
                     </div>
