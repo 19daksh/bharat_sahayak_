@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '../lib/i18n';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { Profile } from '../types';
+import { Profile, NotificationItem } from '../types';
 import { useTheme } from '../lib/theme';
 import { BrandLogo } from './BrandLogo';
+import { NotificationsPopover } from './NotificationsPopover';
 
 interface NavbarProps {
   activeTab: 'discover' | 'verify' | 'prepare' | 'apply' | 'track' | 'assistant';
@@ -28,6 +29,11 @@ interface NavbarProps {
   onOpenAuth?: () => void;
   onSignOut?: () => void;
   isUserAuthenticated?: boolean;
+  notifications?: NotificationItem[];
+  unreadNotificationsCount?: number;
+  onMarkNotificationRead?: (id: string) => void;
+  onMarkAllNotificationsRead?: () => void;
+  notificationsLoading?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ 
@@ -36,7 +42,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   profile,
   onOpenAuth,
   onSignOut,
-  isUserAuthenticated = false
+  isUserAuthenticated = false,
+  notifications = [],
+  unreadNotificationsCount = 0,
+  onMarkNotificationRead = () => {},
+  onMarkAllNotificationsRead = () => {},
+  notificationsLoading = false
 }) => {
   const { language, setLanguage, t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
@@ -177,6 +188,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </button>
 
+            {/* Notification Center Popover / Drawer */}
+            <NotificationsPopover
+              notifications={notifications}
+              unreadCount={unreadNotificationsCount}
+              onMarkRead={onMarkNotificationRead}
+              onMarkAllRead={onMarkAllNotificationsRead}
+              onNavigateTab={setActiveTab}
+              isLoading={notificationsLoading}
+            />
+
             <button
               id="btn-user-profile-header"
               onClick={() => setActiveTab('verify')}
@@ -197,11 +218,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   id="btn-nav-signout"
                   onClick={onSignOut}
-                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
                   title="Sign Out / लॉगआउट"
                 >
                   <LogOut className="w-3.5 h-3.5 text-red-500" />
-                  <span className="hidden xl:inline">{language === 'hi' ? 'लॉगआउट' : 'Sign Out'}</span>
+                  <span className="hidden sm:inline">{language === 'hi' ? 'लॉगआउट' : 'Sign Out'}</span>
                 </button>
               ) : (
                 <button

@@ -40,13 +40,14 @@ async function startServer() {
     });
   });
 
-  // AI Assistant endpoint
-  app.post('/api/assistant', async (req: Request, res: Response) => {
+  // AI Assistant endpoint (supports both /api/chat and /api/assistant)
+  const handleChatRequest = async (req: Request, res: Response) => {
     try {
       const { 
         message, 
         profile, 
         scheme, 
+        activeScheme,
         eligibilityResult, 
         userDocuments, 
         actionPlan, 
@@ -54,40 +55,49 @@ async function startServer() {
         language = 'en'
       } = req.body;
 
+      const currentScheme = scheme || activeScheme;
+
       if (!message || typeof message !== 'string') {
         return res.status(400).json({ error: 'Message query is required' });
       }
 
       const ai = getGeminiClient();
 
-      // If Gemini API Key is not configured, provide an intelligent deterministic response based on real context
-      if (!ai) {
-        let fallbackResponse = '';
+      // Helper to generate deterministic contextual response
+      const getDeterministicFallback = () => {
         const msgLower = message.toLowerCase();
 
         if (language === 'hi') {
           if (msgLower.includes('kisan') || msgLower.includes('किसान')) {
-            fallbackResponse = `**पीएम-किसान (PM-KISAN) योजना के संदर्भ में:**\n\n- **पात्रता:** आपके प्रोफ़ाइल के अनुसार आपके पास कृषि भूमि है और आप 18+ आयु वर्ग में आते हैं।\n- **लाभ:** प्रति वर्ष ₹6,000 की वित्तीय सहायता (₹2,000 की 3 समान किस्तों में)।\n- **आवश्यक दस्तावेज:** आधार कार्ड, खतौनी/भूलेख रिकॉर्ड, और आधार से लिंक बैंक खाता।\n- **आधिकारिक पोर्टल:** https://pmkisan.gov.in\n\n*नोट: पूर्ण प्राकृतिक भाषा एआई के लिए कृपया सेटिंग्स में GEMINI_API_KEY कॉन्फ़िगर करें।*`;
+            return `**पीएम-किसान (PM-KISAN) योजना के संदर्भ में:**\n\n- **पात्रता:** आपके प्रोफ़ाइल के अनुसार आपके पास कृषि भूमि है और आप 18+ आयु वर्ग में आते हैं।\n- **लाभ:** प्रति वर्ष ₹6,000 की वित्तीय सहायता (₹2,000 की 3 समान किस्तों में)।\n- **आवश्यक दस्तावेज:** आधार कार्ड, खतौनी/भूलेख रिकॉर्ड, और आधार से लिंक बैंक खाता।\n- **आधिकारिक पोर्टल:** https://pmkisan.gov.in\n\n*नोट: पूर्ण प्राकृतिक भाषा एआई के लिए कृपया सेटिंग्स में GEMINI_API_KEY कॉन्फ़िगर करें।*`;
           } else if (msgLower.includes('दस्तावेज') || msgLower.includes('document')) {
-            fallbackResponse = `**दस्तावेज तैयारी स्थिति:**\n\nआपके रिकॉर्ड के अनुसार आधार कार्ड और बैंक पासबुक तैयार हैं। यदि आप पीएम-किसान या राशन कार्ड आधारित योजना के लिए आवेदन कर रहे हैं, तो सुनिश्चित करें कि आपका बैंक खाता आधार से सीडेड (NPCI mapped) हो।\n\n*कृपया 'दस्तावेज' टैब में जाकर अपनी चेकलिस्ट अपडेट करें।*`;
+            return `**दस्तावेज तैयारी स्थिति:**\n\nआपके रिकॉर्ड के अनुसार आधार कार्ड और बैंक पासबुक तैयार हैं। यदि आप पीएम-किसान या राशन कार्ड आधारित योजना के लिए आवेदन कर रहे हैं, तो सुनिश्चित करें कि आपका बैंक खाता आधार से सीडेड (NPCI mapped) हो।\n\n*कृपया 'दस्तावेज' टैब में जाकर अपनी चेकलिस्ट अपडेट करें।*`;
           } else if (msgLower.includes('आवेदन') || msgLower.includes('status') || msgLower.includes('ट्रैकर')) {
-            fallbackResponse = `**आवेदन ट्रैकर जानकारी:**\n\nआपके ट्रैकर में वर्तमान में दर्ज आवेदन राज्य स्तरीय सत्यापन प्रक्रिया में हैं। भारत सहायक वास्तविक सरकारी स्थिति को नहीं बदलता है, कृपया अपने आधिकारिक आवेदन संदर्भ संख्या से संबंधित सरकारी पोर्टल पर स्थिति जांचें।`;
+            return `**आवेदन ट्रैकर जानकारी:**\n\nआपके ट्रैकर में वर्तमान में दर्ज आवेदन राज्य स्तरीय सत्यापन प्रक्रिया में हैं। भारत सहायक वास्तविक सरकारी स्थिति को नहीं बदलता है, कृपया अपने आधिकारिक आवेदन संदर्भ संख्या से संबंधित सरकारी पोर्टल पर स्थिति जांचें।`;
           } else {
-            fallbackResponse = `नमस्ते! मैं भारत सहायक नागरिक मार्गदर्शक हूँ।\n\nमैं सरकारी योजनाओं की पात्रता, आवश्यक दस्तावेजों और आवेदन चरणों में आपकी सहायता कर सकता हूँ।\n\nकृपया ऊपर दिए गए बटनों (जैसे 'क्या मैं पीएम-किसान के लिए पात्र हूँ?' या 'कौन से दस्तावेज बाकी हैं?') पर क्लिक करें या अपना प्रश्न पूछें।\n\n*(पूर्ण संवादात्मक एआई हेतु GEMINI_API_KEY सक्रिय करें।)*`;
+            return `नमस्ते! मैं भारत सहायक नागरिक मार्गदर्शक हूँ।\n\nमैं सरकारी योजनाओं की पात्रता, आवश्यक दस्तावेजों और आवेदन चरणों में आपकी सहायता कर सकता हूँ।\n\nकृपया ऊपर दिए गए बटनों (जैसे 'क्या मैं पीएम-किसान के लिए पात्र हूँ?' या 'कौन से दस्तावेज बाकी हैं?') पर क्लिक करें या अपना प्रश्न पूछें।\n\n*(पूर्ण संवादात्मक एआई हेतु GEMINI_API_KEY सक्रिय करें।)*`;
           }
         } else {
           if (msgLower.includes('kisan') || msgLower.includes('farmer')) {
-            fallbackResponse = `**Regarding PM-KISAN Scheme:**\n\n- **Eligibility Assessment:** Based on your registered profile, you have cultivable land ownership and qualify for small/marginal farmer parameters.\n- **Direct Benefits:** ₹6,000 annually in 3 direct DBT tranches of ₹2,000.\n- **Mandatory Documents:** Aadhaar Card, Land Records (Khatauni), and NPCI-linked Bank Passbook.\n- **Official Submission Portal:** https://pmkisan.gov.in\n\n*Note: Set your GEMINI_API_KEY in the environment settings to unlock deep dynamic reasoning.*`;
+            return `**Regarding PM-KISAN Scheme:**\n\n- **Eligibility Assessment:** Based on your registered profile, you have cultivable land ownership and qualify for small/marginal farmer parameters.\n- **Direct Benefits:** ₹6,000 annually in 3 direct DBT tranches of ₹2,000.\n- **Mandatory Documents:** Aadhaar Card, Land Records (Khatauni), and NPCI-linked Bank Passbook.\n- **Official Submission Portal:** https://pmkisan.gov.in\n\n*Note: Set your GEMINI_API_KEY in the environment settings to unlock deep dynamic reasoning.*`;
           } else if (msgLower.includes('document') || msgLower.includes('missing')) {
-            fallbackResponse = `**Document Readiness Summary:**\n\nBased on your active records, your primary identity and bank passbook are ready. For welfare schemes, ensure your mobile number is active on UIDAI for Aadhaar OTP e-KYC.\n\n*Review and toggle your status in the Documents tab.*`;
+            return `**Document Readiness Summary:**\n\nBased on your active records, your primary identity and bank passbook are ready. For welfare schemes, ensure your mobile number is active on UIDAI for Aadhaar OTP e-KYC.\n\n*Review and toggle your status in the Documents tab.*`;
           } else if (msgLower.includes('status') || msgLower.includes('application') || msgLower.includes('track')) {
-            fallbackResponse = `**Application Tracking:**\n\nYour tracked applications are recorded in your Bharat Sahayak dashboard. Please refer to your official Reference Number and visit the specific ministry portal to verify official server-side clearance.`;
+            return `**Application Tracking:**\n\nYour tracked applications are recorded in your Bharat Sahayak dashboard. Please refer to your official Reference Number and visit the specific ministry portal to verify official server-side clearance.`;
           } else {
-            fallbackResponse = `Hello! I am your Bharat Sahayak civic assistant.\n\nI can assist you with scheme eligibility rules, document checklists, official portal navigation, and your action plan roadmap.\n\nYou can use the suggested prompts above or ask any specific question about Indian welfare schemes.\n\n*(Full dynamic reasoning will activate when GEMINI_API_KEY is provided in settings.)*`;
+            return `Hello! I am your Bharat Sahayak civic assistant.\n\nI can assist you with scheme eligibility rules, document checklists, official portal navigation, and your action plan roadmap.\n\nYou can use the suggested prompts above or ask any specific question about Indian welfare schemes.\n\n*(Full dynamic reasoning will activate when GEMINI_API_KEY is provided in settings.)*`;
           }
         }
+      };
 
-        return res.json({ response: fallbackResponse, mode: 'deterministic_fallback' });
+      // If Gemini API Key is not configured, provide an intelligent deterministic response based on real context
+      if (!ai) {
+        const fallbackResponse = getDeterministicFallback();
+        return res.json({ 
+          reply: fallbackResponse, 
+          response: fallbackResponse, 
+          mode: 'deterministic_fallback' 
+        });
       }
 
       // SYSTEM INSTRUCTION FOR STRICT AI SAFETY & CONTEXT GROUNDING
@@ -107,25 +117,52 @@ CRITICAL CIVIC AI SAFETY RULES:
 
 CURRENT CITIZEN CONTEXT:
 - Profile: ${JSON.stringify(profile || {})}
-- Active Scheme Under Discussion: ${scheme ? JSON.stringify({ name: scheme.name_en, category: scheme.category, portal: scheme.official_portal_url }) : 'None selected (general query)'}
+- Active Scheme Under Discussion: ${currentScheme ? JSON.stringify({ name: currentScheme.name_en, category: currentScheme.category, portal: currentScheme.official_portal_url }) : 'None selected (general query)'}
 - Deterministic Eligibility Result: ${eligibilityResult ? JSON.stringify(eligibilityResult) : 'Not evaluated yet'}
 - User Documents Readiness: ${userDocuments ? JSON.stringify(userDocuments.map((d: any) => ({ name: d.document_name, status: d.status }))) : 'None recorded'}
 - Active Scheme Action Plan: ${actionPlan ? JSON.stringify(actionPlan.map((p: any) => ({ step: p.step_number, title: p.title_en, status: p.status }))) : 'None initialized'}
 - Recorded Applications: ${applications ? JSON.stringify(applications.map((a: any) => ({ scheme: a.scheme_id, ref: a.reference_number, status: a.status }))) : 'No applications recorded yet'}
       `.trim();
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
-        contents: message,
-        config: {
-          systemInstruction,
-          temperature: 0.3,
-          maxOutputTokens: 1000
-        }
-      });
+      let responseText: string | null = null;
+      let modelUsed = 'gemini-3.1-flash-lite';
 
-      const responseText = response.text || 'Information is currently being verified. Please visit the official government portal for latest updates.';
-      res.json({ response: responseText, mode: 'gemini_flash' });
+      for (const candidateModel of ['gemini-3.1-flash-lite', 'gemini-3.8-flash']) {
+        try {
+          const response = await ai.models.generateContent({
+            model: candidateModel,
+            contents: message,
+            config: {
+              systemInstruction,
+              temperature: 0.3,
+              maxOutputTokens: 1000
+            }
+          });
+          if (response.text) {
+            responseText = response.text;
+            modelUsed = candidateModel;
+            break;
+          }
+        } catch (mErr: any) {
+          console.warn(`Model ${candidateModel} attempt failed:`, mErr?.message || mErr);
+        }
+      }
+
+      if (responseText) {
+        return res.json({ 
+          reply: responseText, 
+          response: responseText, 
+          mode: modelUsed 
+        });
+      }
+
+      // If online models failed or unavailable, return the grounded deterministic response
+      const fallbackResponse = getDeterministicFallback();
+      return res.json({ 
+        reply: fallbackResponse, 
+        response: fallbackResponse, 
+        mode: 'deterministic_fallback' 
+      });
     } catch (err: any) {
       console.error('Gemini Assistant Error:', err);
       res.status(500).json({ 
@@ -133,7 +170,10 @@ CURRENT CITIZEN CONTEXT:
         details: err?.message || 'Unknown error' 
       });
     }
-  });
+  };
+
+  app.post('/api/chat', handleChatRequest);
+  app.post('/api/assistant', handleChatRequest);
 
   // Serve Vite Frontend
   if (process.env.NODE_ENV !== 'production') {

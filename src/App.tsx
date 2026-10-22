@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { I18nProvider, useTranslation } from './lib/i18n';
 import { ThemeProvider } from './lib/theme';
 import { Navbar } from './components/Navbar';
+import { AuthModal } from './components/AuthModal';
 import { JourneyBanner } from './components/JourneyBanner';
 import { SchemeDirectory } from './components/SchemeDirectory';
 import { ProfileEligibilityView } from './components/ProfileEligibilityView';
@@ -12,8 +13,18 @@ import { AiAssistant } from './components/AiAssistant';
 import { Footer } from './components/Footer';
 import { BrandLogo } from './components/BrandLogo';
 import { SCHEMES_DATA } from './data/schemes';
-import { Profile, Scheme, UserDocument, Application } from './types';
-import { getCurrentUser, getProfile, getUserDocuments, getApplications, getSchemes } from './lib/supabase';
+import { Profile, Scheme, UserDocument, Application, UserAuth, NotificationItem } from './types';
+import { 
+  getCurrentUser, 
+  signOutUser, 
+  getProfile, 
+  getUserDocuments, 
+  getApplications, 
+  getSchemes,
+  getNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead
+} from './lib/supabase';
 import { addRecentActivity } from './lib/activity';
 import { RefreshCw } from 'lucide-react';
 
@@ -26,24 +37,31 @@ function MainApp() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userDocuments, setUserDocuments] = useState<UserDocument[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState<boolean>(false);
   const [activeScheme, setActiveScheme] = useState<Scheme>(SCHEMES_DATA[0]);
   const [initialAssistantPrompt, setInitialAssistantPrompt] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<UserAuth | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   // Initialize citizen profile and data
   useEffect(() => {
     async function initData() {
       try {
         const user = await getCurrentUser();
+        setCurrentUser(user);
         const userId = user?.id || 'user-demo-citizen';
         const userProfile = await getProfile(userId);
         const docs = await getUserDocuments(userId);
         const apps = await getApplications(userId);
         const loadedSchemes = await getSchemes();
+        const notes = await getNotifications(userId);
 
         setProfile(userProfile);
         setUserDocuments(docs);
         setApplications(apps);
+        setNotifications(notes);
         if (loadedSchemes && loadedSchemes.length > 0) {
           setSchemes(loadedSchemes);
           setActiveScheme(loadedSchemes[0]);
@@ -56,6 +74,72 @@ function MainApp() {
     }
     initData();
   }, []);
+
+  // Handler for successful authentication (Sign In / Sign Up / Demo Citizen)
+  const handleAuthSuccess = async (user: UserAuth) => {
+    setCurrentUser(user);
+    setLoading(true);
+    try {
+      const userProfile = await getProfile(user.id);
+      const docs = await getUserDocuments(user.id);
+      const apps = await getApplications(user.id);
+      const notes = await getNotifications(user.id);
+      setProfile(userProfile);
+      setUserDocuments(docs);
+      setApplications(apps);
+      setNotifications(notes);
+    } catch (err) {
+      console.error('Failed to load user profile and documents:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handler for user sign out
+  const handleSignOut = async () => {
+    setLoading(true);
+    try {
+      await signOutUser();
+      setCurrentUser(null);
+      // Reset back to demo citizen baseline state
+      const demoUserId = 'user-demo-citizen';
+      const userProfile = await getProfile(demoUserId);
+      const docs = await getUserDocuments(demoUserId);
+      const apps = await getApplications(demoUserId);
+      const notes = await getNotifications(demoUserId);
+      setProfile(userProfile);
+      setUserDocuments(docs);
+      setApplications(apps);
+      setNotifications(notes);
+    } catch (err) {
+      console.error('Failed to sign out:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Notification handlers
+  const handleMarkNotificationRead = async (id: string) => {
+    const userId = profile?.user_id || currentUser?.id || 'user-demo-citizen';
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
+    try {
+      await markNotificationAsRead(userId, id);
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+    }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    const userId = profile?.user_id || currentUser?.id || 'user-demo-citizen';
+    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    try {
+      await markAllNotificationsAsRead(userId);
+    } catch (err) {
+      console.error('Failed to mark all notifications as read:', err);
+    }
+  };
+
+  const unreadNotificationsCount = notifications.filter(n => !n.is_read).length;
 
   // Handler to jump to Action Plan for a chosen scheme
   const handleOpenActionPlan = (scheme: Scheme) => {
@@ -108,6 +192,14 @@ function MainApp() {
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
         profile={profile} 
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onSignOut={handleSignOut}
+        isUserAuthenticated={Boolean(currentUser)}
+        notifications={notifications}
+        unreadNotificationsCount={unreadNotificationsCount}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+        notificationsLoading={notificationsLoading}
       />
 
       {/* 5-Stage Visual Journey Stepper */}
@@ -189,6 +281,13 @@ function MainApp() {
           />
         )}
       </main>
+
+      {/* Authentication Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
+      />
 
       {/* Footer & Statutory Disclaimer */}
       <Footer />

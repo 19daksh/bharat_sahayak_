@@ -126,6 +126,19 @@ export interface Translations {
   askAboutNextStep: string;
   askAboutTracker: string;
 
+  // Notifications
+  notificationsTitle: string;
+  notificationsSubtitle: string;
+  notificationsEmpty: string;
+  notificationsEmptyDesc: string;
+  markAllAsRead: string;
+  markAsRead: string;
+  demoNoticeTag: string;
+  notificationsUnreadCount: string;
+  notificationsAll: string;
+  notificationsUnread: string;
+  notificationsDisclaimer: string;
+
   // Footer & Static
   aboutUs: string;
   privacyPolicy: string;
@@ -249,6 +262,19 @@ const TRANSLATIONS: Record<Language, Translations> = {
     askAboutNextStep: 'What is my next recommended action?',
     askAboutTracker: 'What is my current application status?',
 
+    // Notifications
+    notificationsTitle: 'Notifications & Alerts',
+    notificationsSubtitle: 'Platform alerts and action reminders',
+    notificationsEmpty: 'No notifications',
+    notificationsEmptyDesc: 'Your scheme updates, document preparation alerts, and application status reminders will appear here.',
+    markAllAsRead: 'Mark all as read',
+    markAsRead: 'Mark as read',
+    demoNoticeTag: 'Demo Notice',
+    notificationsUnreadCount: 'unread',
+    notificationsAll: 'All',
+    notificationsUnread: 'Unread',
+    notificationsDisclaimer: 'Notice: Bharat Sahayak provides citizen self-service alerts and demo workflows. Official government communications are received directly via authorized SMS/portals.',
+
     aboutUs: 'About Bharat Sahayak',
     privacyPolicy: 'Privacy Policy',
     termsOfService: 'Terms of Service',
@@ -368,6 +394,19 @@ const TRANSLATIONS: Record<Language, Translations> = {
     askAboutDocs: 'आयुष्मान भारत के लिए मेरे कौन से दस्तावेज बाकी हैं?',
     askAboutNextStep: 'मेरा अगला अनुशंसित कदम क्या है?',
     askAboutTracker: 'मेरे आवेदन की वर्तमान स्थिति क्या है?',
+
+    // Notifications
+    notificationsTitle: 'सूचनाएं एवं अलर्ट',
+    notificationsSubtitle: 'मंच अपडेट और कार्य अनुस्मारक',
+    notificationsEmpty: 'कोई सूचना नहीं है',
+    notificationsEmptyDesc: 'आपकी पात्रता अपडेट, दस्तावेज चेकलिस्ट अलर्ट और आवेदन स्थिति के अनुस्मारक यहां दिखाई देंगे।',
+    markAllAsRead: 'सभी को पढ़ा हुआ चिह्नित करें',
+    markAsRead: 'पढ़ा हुआ चिह्नित करें',
+    demoNoticeTag: 'डेमो सूचना',
+    notificationsUnreadCount: 'अपठित',
+    notificationsAll: 'सभी',
+    notificationsUnread: 'अपठित',
+    notificationsDisclaimer: 'सूचना: भारत सहायक नागरिक स्वयं-सेवा अलर्ट और डेमो वर्कफ़्लो प्रदान करता है। आधिकारिक सरकारी सूचनाएं अधिकृत एसएमएस/पोर्टल के माध्यम से प्राप्त होती हैं।',
 
     aboutUs: 'भारत सहायक के बारे में',
     privacyPolicy: 'गोपनीयता नीति',

@@ -11,8 +11,8 @@ import {
 } from '../types';
 import { SCHEMES_DATA } from '../data/schemes';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabaseUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) || (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_URL) || '';
+const supabaseAnonKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY) || (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_PUBLISHABLE_KEY) || '';
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && 
@@ -36,6 +36,36 @@ const STORAGE_KEYS = {
   APPLICATIONS: 'bharat_sahayak_applications',
   CHAT: 'bharat_sahayak_chat_history',
   NOTIFICATIONS: 'bharat_sahayak_notifications'
+};
+
+const memoryStore = new Map<string, string>();
+
+const safeStorage = {
+  getItem: (key: string): string | null => {
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        const item = localStorage.getItem(key);
+        if (item !== null) return item;
+      } catch {}
+    }
+    return memoryStore.get(key) || null;
+  },
+  setItem: (key: string, val: string): void => {
+    memoryStore.set(key, val);
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(key, val);
+      } catch {}
+    }
+  },
+  removeItem: (key: string): void => {
+    memoryStore.delete(key);
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+    }
+  }
 };
 
 const DEFAULT_PROFILE: Profile = {
@@ -72,24 +102,39 @@ const DEFAULT_USER: UserAuth = {
 // ==============================================================================
 export async function getCurrentUser(): Promise<UserAuth | null> {
   if (isSupabaseConfigured && supabase) {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
-    return {
-      id: user.id,
-      email: user.email || '',
-      role: (user.user_metadata?.role as any) || 'citizen'
-    };
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        return {
+          id: user.id,
+          email: user.email || '',
+          role: (user.user_metadata?.role as any) || 'citizen'
+        };
+      }
+    } catch (e) {
+      console.warn('Error fetching Supabase user:', e);
+    }
+
+    const stored = safeStorage.getItem(STORAGE_KEYS.AUTH);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (parsed && parsed.id) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    return null;
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.AUTH);
+  const stored = safeStorage.getItem(STORAGE_KEYS.AUTH);
   if (!stored) {
-    localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(DEFAULT_USER));
-    return DEFAULT_USER;
+    return null;
   }
   try {
     return JSON.parse(stored);
   } catch {
-    return DEFAULT_USER;
+    return null;
   }
 }
 
@@ -104,11 +149,37 @@ export async function signUpUser(email: string, _password: string, fullName: str
     });
     if (error) throw error;
     if (!data.user) throw new Error('Sign up failed');
-    return {
+    const userAuth: UserAuth = {
       id: data.user.id,
       email: data.user.email || email,
       role: 'citizen'
     };
+    try {
+      await supabase.from('profiles').upsert({
+        user_id: data.user.id,
+        full_name: fullName,
+        age: 35,
+        gender: 'male',
+        state: 'Uttar Pradesh',
+        district: 'Varanasi',
+        rural_urban: 'rural',
+        occupation: 'Farmer',
+        annual_income: 140000,
+        education: '10th Pass',
+        caste_category: 'OBC',
+        marital_status: 'married',
+        is_differently_abled: false,
+        has_bpl_card: true,
+        land_ownership_acres: 2.2,
+        has_girl_child: true,
+        is_street_vendor: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+    } catch (e) {
+      console.warn('Could not auto-create profile row on signup:', e);
+    }
+    return userAuth;
   }
 
   // Local engine
@@ -117,7 +188,7 @@ export async function signUpUser(email: string, _password: string, fullName: str
     email,
     role: 'citizen'
   };
-  localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
+  safeStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
   
   // Create profile
   const profile: Profile = {
@@ -127,7 +198,7 @@ export async function signUpUser(email: string, _password: string, fullName: str
     full_name: fullName,
     updated_at: new Date().toISOString()
   };
-  localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+  safeStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
 
   return user;
 }
@@ -152,15 +223,19 @@ export async function signInUser(email: string, _password: string): Promise<User
     email,
     role: 'citizen'
   };
-  localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
+  safeStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
   return user;
 }
 
 export async function signOutUser(): Promise<void> {
   if (isSupabaseConfigured && supabase) {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      console.warn('Error signing out of Supabase:', e);
+    }
   }
-  localStorage.removeItem(STORAGE_KEYS.AUTH);
+  safeStorage.removeItem(STORAGE_KEYS.AUTH);
 }
 
 // ==============================================================================
@@ -191,10 +266,10 @@ export async function getProfile(userId: string): Promise<Profile> {
     }
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.PROFILE);
+  const stored = safeStorage.getItem(STORAGE_KEYS.PROFILE);
   if (!stored) {
     const profile = { ...DEFAULT_PROFILE, user_id: userId };
-    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    safeStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
     return profile;
   }
   try {
@@ -229,7 +304,7 @@ export async function updateProfile(userId: string, updates: Partial<Profile>): 
     ...updates,
     updated_at: new Date().toISOString()
   };
-  localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+  safeStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
   return updated;
 }
 
@@ -245,7 +320,7 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
     if (!error && data) return data as UserDocument[];
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.DOCUMENTS);
+  const stored = safeStorage.getItem(STORAGE_KEYS.DOCUMENTS);
   if (!stored) {
     // Seed basic documents as ready/missing
     const initialDocs: UserDocument[] = [
@@ -282,7 +357,7 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
         updated_at: new Date().toISOString()
       }
     ];
-    localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(initialDocs));
+    safeStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(initialDocs));
     return initialDocs;
   }
 
@@ -342,7 +417,7 @@ export async function toggleDocumentStatus(
     docs.push(updatedDoc);
   }
 
-  localStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
+  safeStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
   return updatedDoc;
 }
 
@@ -357,7 +432,7 @@ export async function getActionPlanItems(userId: string, schemeId?: string): Pro
     if (!error && data) return data as ActionPlanItem[];
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
+  const stored = safeStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
   const allPlans: ActionPlanItem[] = stored ? JSON.parse(stored) : [];
   if (schemeId) {
     return allPlans.filter(p => p.scheme_id === schemeId);
@@ -371,7 +446,7 @@ export async function saveActionPlanItems(userId: string, items: ActionPlanItem[
     return;
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
+  const stored = safeStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
   let allPlans: ActionPlanItem[] = stored ? JSON.parse(stored) : [];
   
   for (const item of items) {
@@ -382,7 +457,7 @@ export async function saveActionPlanItems(userId: string, items: ActionPlanItem[
       allPlans.push(item);
     }
   }
-  localStorage.setItem(STORAGE_KEYS.ACTION_PLANS, JSON.stringify(allPlans));
+  safeStorage.setItem(STORAGE_KEYS.ACTION_PLANS, JSON.stringify(allPlans));
 }
 
 // ==============================================================================
@@ -398,7 +473,7 @@ export async function getApplications(userId: string): Promise<Application[]> {
     if (!error && data) return data as Application[];
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.APPLICATIONS);
+  const stored = safeStorage.getItem(STORAGE_KEYS.APPLICATIONS);
   if (!stored) {
     // Initial real application sample for user
     const initialApps: Application[] = [
@@ -415,7 +490,7 @@ export async function getApplications(userId: string): Promise<Application[]> {
         updated_at: '2026-02-10T14:30:00.000Z'
       }
     ];
-    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(initialApps));
+    safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(initialApps));
     return initialApps;
   }
 
@@ -470,7 +545,7 @@ export async function createApplication(
 
   const apps = await getApplications(userId);
   apps.unshift(newApp);
-  localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+  safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
   return newApp;
 }
 
@@ -504,7 +579,7 @@ export async function updateApplication(
     updated_at: new Date().toISOString()
   };
   apps[idx] = updated;
-  localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+  safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
   return updated;
 }
 
@@ -523,7 +598,7 @@ export async function deleteApplication(userId: string, applicationId: string): 
 
   const apps = await getApplications(userId);
   const filtered = apps.filter(a => a.id !== applicationId);
-  localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(filtered));
+  safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(filtered));
 }
 
 // ==============================================================================
@@ -543,7 +618,7 @@ export async function getChatHistory(userId: string): Promise<ChatMessage[]> {
     }
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.CHAT);
+  const stored = safeStorage.getItem(STORAGE_KEYS.CHAT);
   if (!stored) return [];
   try {
     return JSON.parse(stored);
@@ -583,7 +658,7 @@ export async function saveChatMessage(
 
   const history = await getChatHistory(userId);
   history.push(newMsg);
-  localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(history));
+  safeStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(history));
   return newMsg;
 }
 
@@ -592,47 +667,67 @@ export async function saveChatMessage(
 // ==============================================================================
 export async function getNotifications(userId: string): Promise<NotificationItem[]> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    if (!error && data) return data as NotificationItem[];
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (!error && data) return data as NotificationItem[];
+    } catch (err) {
+      console.warn('Supabase getNotifications fallback:', err);
+    }
   }
 
-  const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+  const userStorageKey = `${STORAGE_KEYS.NOTIFICATIONS}_${userId}`;
+  const stored = safeStorage.getItem(userStorageKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.NOTIFICATIONS) : null);
+  
   if (!stored) {
     const initialNotes: NotificationItem[] = [
       {
-        id: 'notif-1',
+        id: `notif-${userId}-1`,
         user_id: userId,
-        title_en: 'PM-KISAN Next Installment Expected',
-        title_hi: 'पीएम-किसान अगली किस्त अपेक्षित',
+        title_en: '[Demo] PM-KISAN 17th Installment Checklist',
+        title_hi: '[डेमो] पीएम-किसान 17वीं किस्त चेकलिस्ट',
         message_en: 'Make sure your Aadhaar e-KYC is active to receive the upcoming 17th installment.',
         message_hi: 'आगामी 17वीं किस्त प्राप्त करने के लिए सुनिश्चित करें कि आपका आधार ई-केवाईसी सक्रिय है।',
         type: 'info',
         is_read: false,
-        link: '/schemes/pm-kisan',
-        created_at: new Date().toISOString()
+        link: 'discover',
+        created_at: new Date(Date.now() - 3600000 * 2).toISOString()
       },
       {
-        id: 'notif-2',
+        id: `notif-${userId}-2`,
         user_id: userId,
-        title_en: 'Document Checklist Updated',
-        title_hi: 'दस्तावेज चेकलिस्ट अपडेट हुई',
-        message_en: 'You have 3 documents marked Ready out of 4 required for your top schemes.',
-        message_hi: 'आपकी शीर्ष योजनाओं के लिए आवश्यक 4 में से 3 दस्तावेज तैयार चिह्नित हैं।',
+        title_en: '[Demo] Document Readiness Notice',
+        title_hi: '[डेमो] दस्तावेज तत्परता सूचना',
+        message_en: 'You have 3 documents marked Ready out of 4 required for your top eligible schemes.',
+        message_hi: 'आपकी शीर्ष पात्र योजनाओं के लिए आवश्यक 4 में से 3 दस्तावेज तैयार चिह्नित हैं।',
         type: 'success',
         is_read: false,
-        link: '/documents',
-        created_at: new Date().toISOString()
+        link: 'prepare',
+        created_at: new Date(Date.now() - 3600000 * 18).toISOString()
+      },
+      {
+        id: `notif-${userId}-3`,
+        user_id: userId,
+        title_en: '[Demo] Application Status Update',
+        title_hi: '[डेमो] आवेदन स्थिति अपडेट',
+        message_en: 'Application PMK-UP-2026-88194 moved to "Under Verification" status.',
+        message_hi: 'आवेदन PMK-UP-2026-88194 की स्थिति "सत्यापन अधीन" हो गई है।',
+        type: 'reminder',
+        is_read: true,
+        link: 'track',
+        created_at: new Date(Date.now() - 3600000 * 48).toISOString()
       }
     ];
-    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(initialNotes));
+    safeStorage.setItem(userStorageKey, JSON.stringify(initialNotes));
     return initialNotes;
   }
+
   try {
-    return JSON.parse(stored);
+    const parsed: NotificationItem[] = JSON.parse(stored);
+    return parsed.filter(n => n.user_id === userId || !n.user_id);
   } catch {
     return [];
   }
@@ -640,16 +735,40 @@ export async function getNotifications(userId: string): Promise<NotificationItem
 
 export async function markNotificationAsRead(userId: string, notificationId: string): Promise<void> {
   if (isSupabaseConfigured && supabase) {
-    await supabase
-      .from('notifications')
-      .update({ is_read: true })
-      .eq('id', notificationId)
-      .eq('user_id', userId);
+    try {
+      await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('id', notificationId)
+        .eq('user_id', userId);
+    } catch (err) {
+      console.warn('Supabase markNotificationAsRead fallback:', err);
+    }
   }
 
+  const userStorageKey = `${STORAGE_KEYS.NOTIFICATIONS}_${userId}`;
   const notes = await getNotifications(userId);
   const updated = notes.map(n => n.id === notificationId ? { ...n, is_read: true } : n);
-  localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(updated));
+  safeStorage.setItem(userStorageKey, JSON.stringify(updated));
+}
+
+export async function markAllNotificationsAsRead(userId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', userId)
+        .eq('is_read', false);
+    } catch (err) {
+      console.warn('Supabase markAllNotificationsAsRead fallback:', err);
+    }
+  }
+
+  const userStorageKey = `${STORAGE_KEYS.NOTIFICATIONS}_${userId}`;
+  const notes = await getNotifications(userId);
+  const updated = notes.map(n => ({ ...n, is_read: true }));
+  safeStorage.setItem(userStorageKey, JSON.stringify(updated));
 }
 
 // ==============================================================================

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx -e \"import { runEligibilityTests } from './src/tests/eligibility.test.ts'; const r = runEligibilityTests(); console.log(r); process.exit(r.failed > 0 ? 1 : 0);\""
+    "test": "tsx src/tests/runAllTests.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

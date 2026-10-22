@@ -107,6 +107,9 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
       await saveChatMessage(userId, 'user', text);
 
       // Call server-side Gemini route
+      const schemeToUse = activeScheme || schemes[0];
+      const eligibilityResult = profile && schemeToUse ? evaluateEligibility(profile, schemeToUse) : null;
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -114,7 +117,9 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
           message: text,
           language,
           profile,
-          activeScheme: activeScheme || schemes[0],
+          scheme: schemeToUse,
+          activeScheme: schemeToUse,
+          eligibilityResult,
           userDocuments,
           applications
         })
@@ -125,7 +130,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
       }
 
       const data = await response.json();
-      const assistantReply = data.reply;
+      const assistantReply = data.reply || data.response || (
+        language === 'hi' 
+          ? 'वर्तमान में जानकारी सत्यापित की जा रही है। कृपया आधिकारिक पोर्टल देखें।' 
+          : 'Information is currently being verified. Please visit the official portal for latest updates.'
+      );
 
       // Save assistant reply
       await saveChatMessage(userId, 'assistant', assistantReply);
