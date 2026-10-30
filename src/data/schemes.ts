@@ -10,35 +10,50 @@ export const SCHEMES_DATA: Scheme[] = [
     ministry_en: 'Ministry of Agriculture & Farmers Welfare',
     ministry_hi: 'कृषि एवं किसान कल्याण मंत्रालय',
     category: 'agriculture',
-    tagline_en: 'Direct income support of ₹6,000 per year for landholding farmer families.',
-    tagline_hi: 'भूमिधारी किसान परिवारों के लिए प्रति वर्ष ₹6,000 की प्रत्यक्ष आय सहायता।',
-    summary_en: 'PM-KISAN provides income support of ₹6,000 per year in three equal four-monthly installments of ₹2,000 directly into the Aadhaar-seeded bank accounts of eligible farmer families.',
-    summary_hi: 'पीएम-किसान योजना के तहत पात्र किसान परिवारों को प्रति वर्ष ₹6,000 की वित्तीय सहायता ₹2,000 की तीन समान किश्तों में सीधे बैंक खातों में दी जाती है।',
+    tagline_en: 'Direct income support of ₹6,000 per year for landholding farmer families across India.',
+    tagline_hi: 'भारत भर के भूमिधारी किसान परिवारों के लिए प्रति वर्ष ₹6,000 की प्रत्यक्ष आय सहायता।',
+    summary_en: 'PM-KISAN provides income support of ₹6,000 per year in three equal four-monthly installments of ₹2,000 directly into the Aadhaar-seeded bank accounts of all eligible landholding farmer families, subject to statutory exclusion criteria.',
+    summary_hi: 'पीएम-किसान योजना के तहत पात्र भूमिधारक किसान परिवारों को प्रति वर्ष ₹6,000 की वित्तीय सहायता ₹2,000 की तीन समान किश्तों में सीधे बैंक खातों में दी जाती है (वैधानिक अपवर्जन शर्तों के अधीन)।',
     benefits_en: [
       '₹6,000 annual financial benefit in 3 four-monthly installments of ₹2,000',
       'Direct Benefit Transfer (DBT) straight to Aadhaar-linked bank accounts',
       'Zero intermediaries and transparent tracking via PM-KISAN portal',
-      'Coverage for small and marginal landholding farmer families'
+      'Coverage for all landholding farmer families across India (2019 Cabinet expansion, without 5-acre ceiling)'
     ],
     benefits_hi: [
       '₹6,000 वार्षिक वित्तीय लाभ ₹2,000 की 3 चौमाही किश्तों में',
       'आधार से जुड़े बैंक खातों में सीधा लाभ हस्तांतरण (DBT)',
       'शून्य बिचौलिया और पीएम-किसान पोर्टल के माध्यम से पारदर्शी ट्रैकिंग',
-      'छोटे और सीमांत भूमिधारक किसान परिवारों के लिए व्यापक कवरेज'
+      'संपूर्ण भारत के सभी भूमिधारक किसान परिवारों के लिए कवरेज (2019 कैबिनेट निर्णय, 5 एकड़ की सीमा समाप्त)'
     ],
     financial_benefit_amount: '₹6,000 / year',
     structured_rules: {
       min_age: 18,
       occupations: ['Farmer', 'Agriculture', 'Cultivator'],
       requires_landowner: true,
-      max_land_acres: 5,
+      excludes_taxpayers: true,
+      excludes_govt_employees: true,
+      unevaluated_conditions_en: [
+        'Institutional landholders are statutorily excluded',
+        'Present or former constitutional post holders are excluded',
+        'Serving/retired employees of Central/State Govt/PSUs/Autonomous bodies (except Class IV/MTS) are excluded',
+        'Pensioners with monthly pension >= ₹10,000 are excluded',
+        'Registered professionals (Doctors, Engineers, Lawyers, CAs) are excluded'
+      ],
+      unevaluated_conditions_hi: [
+        'संस्थागत भूस्वामी वैधानिक रूप से अपवर्जित हैं',
+        'वर्तमान अथवा पूर्व संवैधानिक पदधारक अपवर्जित हैं',
+        'सरकारी/पीएसयू कर्मचारी (चतुर्थ श्रेणी/एमटीएस छोड़कर) अपवर्जित हैं',
+        '₹10,000 या अधिक मासिक पेंशन प्राप्त करने वाले पेंशनभोगी अपवर्जित हैं',
+        'पंजीकृत पेशेवर (डॉक्टर, इंजीनियर, वकील, सीए) अपवर्जित हैं'
+      ],
       other_criteria_en: [
-        'Family must hold cultivable land in their name',
-        'Institutional landholders and serving/retired govt employees paying income tax are excluded'
+        'Family must own cultivable agricultural land in their name',
+        'Mandatory biometric or OTP-based Aadhaar e-KYC on PM-KISAN portal'
       ],
       other_criteria_hi: [
         'परिवार के नाम पर कृषि योग्य भूमि का स्वामित्व होना चाहिए',
-        'संस्थागत भूस्वामी और आयकर देने वाले सेवारत/सेवानिवृत्त सरकारी कर्मचारी बहिष्कृत हैं'
+        'पीएम-किसान पोर्टल पर अनिवार्य आधार ई-केवाईसी'
       ]
     },
     documents: [
@@ -88,6 +103,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://pmkisan.gov.in',
+    source_reference_url: 'https://pmkisan.gov.in',
+    verification_status: 'verified',
     application_mode: 'online',
     application_steps_en: [
       'Visit the official PM-KISAN portal (pmkisan.gov.in)',
@@ -106,7 +123,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'पोर्टल पर अनिवार्य बायोमेट्रिक या ओटीपी आधारित ई-केवाईसी पूर्ण करें'
     ],
     tags: ['Farmers', 'Income Support', 'Agriculture', 'DBT', 'Central Sector'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-11-15'
   },
   {
     id: 'scheme-pm-jay',
@@ -181,6 +198,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://beneficiary.nha.gov.in',
+    source_reference_url: 'https://beneficiary.nha.gov.in',
+    verification_status: 'verified',
     application_mode: 'both',
     application_steps_en: [
       'Visit National Health Authority Beneficiary portal (beneficiary.nha.gov.in)',
@@ -199,7 +218,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'सत्यापन उपरांत अपना आयुष्मान भारत गोल्डन कार्ड तुरंत डाउनलोड करें'
     ],
     tags: ['Health', 'Insurance', 'Hospitalization', 'Cashless', 'Ayushman'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-10-29'
   },
   {
     id: 'scheme-css-scholarship',
@@ -286,6 +305,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://scholarships.gov.in',
+    source_reference_url: 'https://scholarships.gov.in',
+    verification_status: 'verified',
     application_mode: 'online',
     application_steps_en: [
       'Register on National Scholarship Portal (scholarships.gov.in) with OTR (One Time Registration)',
@@ -304,7 +325,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'आवेदन सबमिट करें और NSP पर संस्थान तथा जिला स्तरीय सत्यापन को ट्रैक करें'
     ],
     tags: ['Education', 'Scholarship', 'College', 'Students', 'Higher Education'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-08-20'
   },
   {
     id: 'scheme-pm-svanidhi',
@@ -337,6 +358,12 @@ export const SCHEMES_DATA: Scheme[] = [
       rural_urban: 'urban',
       is_street_vendor: true,
       occupations: ['Street Vendor', 'Hawker', 'Thela Wala', 'Vegetable Seller', 'Fruit Seller', 'Cobbler', 'Artisan'],
+      unevaluated_conditions_en: [
+        'Must possess Certificate of Vending (CoV) or Letter of Recommendation (LoR) from Town Vending Committee'
+      ],
+      unevaluated_conditions_hi: [
+        'टाउन वेंडिंग कमेटी से वेंडिंग प्रमाण पत्र (CoV) अथवा अनुशंसा पत्र (LoR) होना अनिवार्य है'
+      ],
       other_criteria_en: [
         'Vending in urban/semi-urban areas with Certificate of Vending (CoV) or Identity Card issued by ULB',
         'Vendors without CoV can obtain a Letter of Recommendation (LoR) from Town Vending Committee (TVC)'
@@ -378,6 +405,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://pmsvanidhi.mohua.gov.in',
+    source_reference_url: 'https://pmsvanidhi.mohua.gov.in',
+    verification_status: 'verified',
     application_mode: 'both',
     application_steps_en: [
       'Open PM SVANidhi portal (pmsvanidhi.mohua.gov.in) or visit nearest CSC/Banking Correspondent',
@@ -396,7 +425,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'ऋण स्वीकृत होकर 7-15 दिनों के भीतर सीधे आपके बैंक खाते में जमा हो जाता है'
     ],
     tags: ['Street Vendors', 'Working Capital', 'Loan', 'Subsidy', 'Urban Livelihood'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-07-15'
   },
   {
     id: 'scheme-pmuy-ujjwala',
@@ -428,6 +457,14 @@ export const SCHEMES_DATA: Scheme[] = [
       min_age: 18,
       gender: 'female',
       requires_bpl: true,
+      unevaluated_conditions_en: [
+        'No other existing LPG connection in the household across all oil companies',
+        'Applicant must be an adult woman of a BPL/SECC/Antyodaya/PMUY-priority family'
+      ],
+      unevaluated_conditions_hi: [
+        'सभी तेल कंपनियों में परिवार के किसी सदस्य के नाम पर पहले से कोई गैस कनेक्शन नहीं होना चाहिए',
+        'आवेदक बीपीएल/एसईसीसी/अंत्योदय परिवार की वयस्क महिला होनी चाहिए'
+      ],
       other_criteria_en: [
         'Applicant must be an adult woman (18+) belonging to poor/BPL household or priority social categories',
         'No other existing LPG connection in the entire household (self-declaration required)',
@@ -471,6 +508,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://pmuy.gov.in',
+    source_reference_url: 'https://pmuy.gov.in',
+    verification_status: 'verified',
     application_mode: 'both',
     application_steps_en: [
       'Visit official PMUY website (pmuy.gov.in) and select "Apply for New Ujjwala 2.0 Connection"',
@@ -489,7 +528,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'एजेंसी से निःशुल्क गैस सिलेंडर, रेगुलेटर, सुरक्षा पाइप और गैस चूल्हा प्राप्त करें'
     ],
     tags: ['LPG', 'Women Empowerment', 'Clean Fuel', 'BPL', 'Subsidy'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-06-01'
   },
   {
     id: 'scheme-sukanya-samriddhi',
@@ -522,6 +561,14 @@ export const SCHEMES_DATA: Scheme[] = [
       max_age: 10,
       gender: 'female',
       requires_girl_child: true,
+      unevaluated_conditions_en: [
+        'Maximum 2 accounts per family (or 3 in case of first/second birth resulting in twin/triplet girl children)',
+        'Girl child must be an Indian resident citizen'
+      ],
+      unevaluated_conditions_hi: [
+        'प्रति परिवार अधिकतम 2 खाते (जुड़वां/तिड़वां बालिकाओं के जन्म के मामले में छूट)',
+        'बालिका का भारत का निवासी नागरिक होना अनिवार्य है'
+      ],
       other_criteria_en: [
         'Account can be opened by parents/legal guardians for a girl child below 10 years of age',
         'Maximum 2 accounts per family (allowed for twins/triplets)'
@@ -563,6 +610,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://www.indiapost.gov.in',
+    source_reference_url: 'https://www.indiapost.gov.in',
+    verification_status: 'verified',
     application_mode: 'offline',
     application_steps_en: [
       'Visit your nearest Post Office or authorized commercial bank branch (SBI, PNB, BoB, etc.)',
@@ -581,7 +630,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'नियमित वार्षिक बचत के लिए स्टैंडिंग इंस्ट्रक्शन या IPPB डिजिटल डिपॉजिट सक्रिय करें'
     ],
     tags: ['Girl Child', 'Savings', 'High Interest', 'Tax Free', 'Post Office'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-04-01'
   },
   {
     id: 'scheme-pmay-gramin',
@@ -614,15 +663,24 @@ export const SCHEMES_DATA: Scheme[] = [
       rural_urban: 'rural',
       requires_bpl: true,
       max_annual_income: 180000,
+      requires_no_pucca_house: true,
+      excludes_govt_employees: true,
+      excludes_taxpayers: true,
+      unevaluated_conditions_en: [
+        'Selection prioritized strictly via Gram Sabha verified Awaas+ list and SECC 2011 deprivation indices',
+        'Households owning motorized 2/3/4 wheeler, boat, or mechanized agricultural machinery are excluded'
+      ],
+      unevaluated_conditions_hi: [
+        'ग्राम सभा द्वारा सत्यापित आवास+ प्राथमिकता सूची व SECC 2011 मानकों के अनुसार चयन',
+        'दो/तीन/चार पहिया वाहन अथवा कृषि मशीनरी रखने वाले परिवार अपवर्जित हैं'
+      ],
       other_criteria_en: [
         'Houseless or living in 0, 1, or 2 room kutcha houses with kutcha roof and kutcha wall',
-        'Identification strictly based on SECC 2011 deprivation criteria verified by Gram Sabha (Awaas+ survey)',
-        'Household must not own a 4-wheeler, motorized boat, or motorized 3/4-wheeler agricultural equipment'
+        'Identification strictly based on SECC 2011 deprivation criteria verified by Gram Sabha (Awaas+ survey)'
       ],
       other_criteria_hi: [
         'बेघर अथवा 0, 1 या 2 कमरों वाले कच्चे मकान (कच्ची दीवार व कच्ची छत) में रहने वाले परिवार',
-        'ग्राम सभा द्वारा सत्यापित आवास+ सूची / SECC 2011 वंचितता मानकों पर आधारित चयन',
-        'परिवार के पास चौपहिया वाहन, मोटरबोट अथवा भारी कृषि उपकरण नहीं होना चाहिए'
+        'ग्राम सभा द्वारा सत्यापित आवास+ सूची / SECC 2011 वंचितता मानकों पर आधारित चयन'
       ]
     },
     documents: [
@@ -664,6 +722,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://pmayg.nic.in',
+    source_reference_url: 'https://pmayg.nic.in',
+    verification_status: 'verified',
     application_mode: 'both',
     application_steps_en: [
       'Check your name in the Gram Panchayat PMAY-G Beneficiary Priority List / Awaas+ list',
@@ -682,7 +742,114 @@ export const SCHEMES_DATA: Scheme[] = [
       'प्रत्येक निर्माण चरण (नींव, छत आदि) के जियोटैग सत्यापन पर किश्तें सीधे बैंक खाते में आती हैं'
     ],
     tags: ['Housing', 'Rural', 'Pucca House', 'Grants', 'PMAY'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-08-01'
+  },
+  {
+    id: 'scheme-pmay-urban',
+    slug: 'pmay-urban',
+    code: 'PMAY-U',
+    name_en: 'PMAY-Urban 2.0 (Pradhan Mantri Awas Yojana - Urban)',
+    name_hi: 'पीएमएवाई-शहरी 2.0 (प्रधानमंत्री आवास योजना - शहरी)',
+    ministry_en: 'Ministry of Housing and Urban Affairs',
+    ministry_hi: 'आवासन और शहरी कार्य मंत्रालय',
+    category: 'housing',
+    tagline_en: 'Affordable housing and interest subsidy up to ₹1.80 lakh for urban families.',
+    tagline_hi: 'शहरी परिवारों के लिए किफायती पक्का आवास और ₹1.80 लाख तक की ब्याज सब्सिडी।',
+    summary_en: 'PMAY-U 2.0 provides interest subsidies, affordable housing in partnership, and direct financial grants of ₹2.5 lakh for Beneficiary-Led Construction (BLC) to eligible urban EWS and LIG families who do not own a pucca house anywhere in India.',
+    summary_hi: 'पीएमएवाई-शहरी 2.0 योजना आर्थिक रूप से कमजोर (EWS) और निम्न आय (LIG) वर्ग के पात्र शहरी परिवारों को पक्के घर के निर्माण हेतु ₹2.5 लाख का अनुदान तथा गृह ऋण पर ब्याज सब्सिडी प्रदान करती है।',
+    benefits_en: [
+      'Direct grant of ₹2,50,000 for individual house construction under Beneficiary-Led Construction (BLC)',
+      'Interest subsidy of 4% on home loans up to ₹25 lakh for 12-year tenure (subsidy up to ₹1.80 lakh)',
+      'Mandatory property ownership in the name of the female head or joint ownership',
+      'Civic infrastructure (potable water, electricity connection, sewerage) bundled'
+    ],
+    benefits_hi: [
+      'स्वयं निर्माण (BLC) घटक के तहत घर बनाने हेतु ₹2,50,000 की सीधी वित्तीय सहायता',
+      '12 वर्ष की अवधि के लिए ₹25 लाख तक के गृह ऋण पर 4% की ब्याज सब्सिडी (₹1.80 लाख तक लाभ)',
+      'परिवार की महिला मुखिया के नाम पर अनिवार्य एकल अथवा संयुक्त संपत्ति स्वामित्व',
+      'पेयजल, सीवरेज और बिजली जैसी बुनियादी नागरिक सुविधाओं से युक्त आवास'
+    ],
+    financial_benefit_amount: 'Grants up to ₹2,50,000',
+    structured_rules: {
+      min_age: 18,
+      rural_urban: 'urban',
+      requires_no_pucca_house: true,
+      max_annual_income: 900000,
+      unevaluated_conditions_en: [
+        'Beneficiary family must not own a pucca house in their name anywhere in India',
+        'Mandatory ownership/co-ownership in the name of adult female family member'
+      ],
+      unevaluated_conditions_hi: [
+        'लाभार्थी परिवार के नाम भारत में कहीं भी कोई पक्का मकान नहीं होना चाहिए',
+        'वयस्क महिला सदस्य के नाम पर अनिवार्य संपत्ति स्वामित्व अथवा सह-स्वामित्व'
+      ],
+      other_criteria_en: [
+        'Urban residence within municipal corporation, municipality, or notified urban development authority'
+      ],
+      other_criteria_hi: [
+        'नगर निगम, नगरपालिका या अधिसूचित शहरी विकास प्राधिकरण क्षेत्र में निवास'
+      ]
+    },
+    documents: [
+      {
+        id: 'doc-pmayu-1',
+        scheme_id: 'scheme-pmay-urban',
+        document_name_en: 'Aadhaar Card of all family members',
+        document_name_hi: 'परिवार के सभी सदस्यों का आधार कार्ड',
+        is_mandatory: true,
+        description_en: 'Mandatory identification to prevent duplication across nation.',
+        description_hi: 'राष्ट्रीय स्तर पर दोहरे लाभ की रोकथाम हेतु परिवार का आधार।'
+      },
+      {
+        id: 'doc-pmayu-2',
+        scheme_id: 'scheme-pmay-urban',
+        document_name_en: 'Land Ownership Proof / Patta / Possession Letter',
+        document_name_hi: 'भूमि स्वामित्व प्रमाण / पट्टा / कब्जा पत्र',
+        is_mandatory: true,
+        description_en: 'Clear title of land for Beneficiary-Led Construction in urban area.',
+        description_hi: 'शहरी क्षेत्र में स्वयं निर्माण हेतु भूमि का स्पष्ट कानूनी पट्टा।'
+      },
+      {
+        id: 'doc-pmayu-3',
+        scheme_id: 'scheme-pmay-urban',
+        document_name_en: 'Income Certificate (EWS / LIG / MIG)',
+        document_name_hi: 'सक्षम अधिकारी द्वारा जारी आय प्रमाण पत्र',
+        is_mandatory: true,
+        description_en: 'Issued by Revenue Authority verifying annual household income.',
+        description_hi: 'वार्षिक पारिवारिक आय को सत्यापित करने वाला आधिकारिक प्रमाण पत्र।'
+      },
+      {
+        id: 'doc-pmayu-4',
+        scheme_id: 'scheme-pmay-urban',
+        document_name_en: 'Self-Declaration Affidavit of Not Owning Pucca House',
+        document_name_hi: 'पक्का मकान न होने का स्व-घोषणा शपथ पत्र',
+        is_mandatory: true,
+        description_en: 'Notarized declaration that family does not own a pucca house anywhere in India.',
+        description_hi: 'शपथ पत्र कि परिवार के पास भारत में कहीं भी पक्का मकान नहीं है।'
+      }
+    ],
+    official_portal_url: 'https://pmay-urban.gov.in',
+    source_reference_url: 'https://pmay-urban.gov.in',
+    verification_status: 'verified',
+    application_mode: 'both',
+    application_steps_en: [
+      'Visit official PMAY-U portal (pmay-urban.gov.in) or citizen service center',
+      'Select "Citizen Assessment" and choose component (BLC or Credit Linked Subsidy)',
+      'Enter Aadhaar number and verify name format',
+      'Fill in urban local body details, household income, and land details',
+      'Upload bank account details and submit declaration affidavit',
+      'Track Municipal verification and state sanction order on PMAY-U MIS'
+    ],
+    application_steps_hi: [
+      'आधिकारिक पीएमएवाई-यू पोर्टल (pmay-urban.gov.in) अथवा नागरिक सेवा केंद्र पर जाएं',
+      '"सिटिजन असेसमेंट" चुनें और घटक (BLC या क्रेडिट लिंक्ड सब्सिडी) का चयन करें',
+      'आधार नंबर दर्ज करें और नाम का सत्यापन करें',
+      'शहरी स्थानीय निकाय विवरण, पारिवारिक आय और भूमि विवरण भरें',
+      'बैंक खाता विवरण अपलोड करें और स्व-घोषणा शपथ पत्र जमा करें',
+      'पोर्टल पर नगर निगम सत्यापन और राज्य स्वीकृति आदेश को ट्रैक करें'
+    ],
+    tags: ['Housing', 'Urban', 'Pucca House', 'Subsidy', 'PMAY-Urban'],
+    last_verified_date: '2024-09-01'
   },
   {
     id: 'scheme-atal-pension',
@@ -693,7 +860,7 @@ export const SCHEMES_DATA: Scheme[] = [
     ministry_en: 'Ministry of Finance (PFRDA)',
     ministry_hi: 'वित्त मंत्रालय (पीएफआरडीए)',
     category: 'pension',
-    tagline_en: 'Guaranteed lifelong monthly pension of ₹1,000 to ₹5,000 starting from age 60.',
+    tagline_en: 'Guaranteed lifelong monthly pension of ₹1,00, to ₹5,000 starting from age 60.',
     tagline_hi: '60 वर्ष की आयु से ₹1,000 से ₹5,000 तक की आजीवन गारंटीकृत मासिक पेंशन।',
     summary_en: 'A government-backed pension scheme aimed at creating a universal social security system for all Indians, especially the poor, the underprivileged, and unorganised sector workers.',
     summary_hi: 'भारत सरकार द्वारा समर्थित एक प्रमुख सामाजिक सुरक्षा पेंशन योजना, जो असंगठित क्षेत्र के श्रमिकों और नागरिकों को 60 वर्ष की आयु के बाद आजीवन सुनिश्चित मासिक आय की गारंटी देती है।',
@@ -713,6 +880,15 @@ export const SCHEMES_DATA: Scheme[] = [
     structured_rules: {
       min_age: 18,
       max_age: 40,
+      excludes_taxpayers: true,
+      unevaluated_conditions_en: [
+        'Must possess active savings bank account with auto-debit facility',
+        'Income taxpayers are statutorily barred from subscribing as per Oct 1, 2022 notification'
+      ],
+      unevaluated_conditions_hi: [
+        'ऑटो-डेबिट सुविधा युक्त सक्रिय बचत बैंक खाता होना अनिवार्य है',
+        '1 अक्टूबर 2022 की अधिसूचना के अनुसार आयकर दाता जुड़ने के पात्र नहीं हैं'
+      ],
       other_criteria_en: [
         'Must have an active savings bank account or post office savings account',
         'Applicant must not be an income taxpayer (as per revised guidelines effective Oct 2022)'
@@ -752,6 +928,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://enps.nsdl.com',
+    source_reference_url: 'https://enps.nsdl.com',
+    verification_status: 'verified',
     application_mode: 'both',
     application_steps_en: [
       'Visit your bank branch or log in to your bank’s Internet Banking / Mobile App',
@@ -770,7 +948,7 @@ export const SCHEMES_DATA: Scheme[] = [
       'ऑटो-डेबिट सहमति पर हस्ताक्षर करें; आपका प्रान (PRAN) कार्ड तुरंत जारी कर दिया जाता है'
     ],
     tags: ['Pension', 'Old Age Security', 'Social Security', 'Unorganised Sector', 'Guaranteed'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-10-01'
   },
   {
     id: 'scheme-pm-mudra',
@@ -783,24 +961,32 @@ export const SCHEMES_DATA: Scheme[] = [
     category: 'business_msme',
     tagline_en: 'Collateral-free institutional loans up to ₹20 lakh for non-corporate micro & small enterprises.',
     tagline_hi: 'गैर-कॉर्पोरेट सूक्ष्म और लघु उद्यमों के लिए ₹20 लाख तक का बिना गारंटी संस्थागत ऋण।',
-    summary_en: 'PMMY provides formal credit to non-corporate, non-farm small and micro enterprises across manufacturing, trading, and services sectors under three tiers: Shishu, Kishore, and Tarun.',
-    summary_hi: 'विनिर्माण, व्यापार और सेवा क्षेत्रों में गैर-कॉर्पोरेट, गैर-कृषि लघु एवं सूक्ष्म उद्यमों को तीन श्रेणियों—शिशु, किशोर और तरुण—के तहत संस्थागत ऋण उपलब्ध कराती है।',
+    summary_en: 'PMMY provides formal credit to non-corporate, non-farm small and micro enterprises across manufacturing, trading, and services sectors under Shishu, Kishore, Tarun, and Tarun Plus (enhanced to ₹20 lakh in Union Budget 2024).',
+    summary_hi: 'विनिर्माण, व्यापार और सेवा क्षेत्रों में गैर-कॉर्पोरेट, गैर-कृषि लघु एवं सूक्ष्म उद्यमों को शिशु, किशोर, तरुण और तरुण प्लस (केंद्रीय बजट 2024 में ₹20 लाख तक विस्तारित) श्रेणियों में संस्थागत ऋण।',
     benefits_en: [
-      'Collateral-free loans across three categories: Shishu (up to ₹50k), Kishore (₹50k-₹5 lakh), Tarun (₹5 lakh-₹10/20 lakh)',
-      'No processing fee for Shishu and Kishore loans in most public sector banks',
-      'MUDRA Card provided (debit card for working capital cash credit withdrawal)',
+      'Collateral-free loans across categories: Shishu (up to ₹50k), Kishore (₹50k-₹5L), Tarun (₹5L-₹10L), Tarun Plus (₹10L-₹20L)',
+      'Zero collateral or third-party guarantee required',
+      'MUDRA Card provided (RuPay debit card for working capital cash credit)',
       'Credit guarantee support via National Credit Guarantee Trustee Company (NCGTC)'
     ],
     benefits_hi: [
-      'तीन श्रेणियों में गारंटी-मुक्त ऋण: शिशु (₹50,000 तक), किशोर (₹50,000 से ₹5 लाख), तरुण (₹5 लाख से ₹10/20 लाख)',
-      'अधिकांश सरकारी बैंकों में शिशु और किशोर ऋणों के लिए शून्य प्रोसेसिंग शुल्क',
-      'मुद्रा कार्ड प्रदान किया जाता है (कार्यशील पूंजी की दैनिक निकासी के लिए रुपे डेबिट कार्ड)',
+      'विभिन्न श्रेणियों में गारंटी-मुक्त ऋण: शिशु (₹50,000 तक), किशोर (₹50,000 से ₹5 लाख), तरुण (₹5-₹10 लाख), तरुण प्लस (₹10-₹20 लाख)',
+      'किसी कोलैटरल या थर्ड पार्टी गारंटी की आवश्यकता नहीं',
+      'मुद्रा कार्ड प्रदान किया जाता है (दैनिक कार्यशील पूंजी निकासी हेतु रुपे कार्ड)',
       'एनसीजीटीसी (NCGTC) के माध्यम से क्रेडिट गारंटी सुरक्षा'
     ],
     financial_benefit_amount: 'Loans up to ₹20,00,000',
     structured_rules: {
       min_age: 18,
       occupations: ['Self Employed', 'Business Owner', 'Shopkeeper', 'Artisan', 'Manufacturer', 'Service Provider', 'Trader'],
+      unevaluated_conditions_en: [
+        'Business enterprise must be non-corporate and non-farm',
+        'Applicant must have no past financial default with any bank or credit bureau'
+      ],
+      unevaluated_conditions_hi: [
+        'व्यावसायिक इकाई गैर-कॉर्पोरेट और गैर-कृषि होनी चाहिए',
+        'किसी भी बैंक या वित्तीय संस्थान में पिछला कोई ऋण डिफ़ॉल्ट नहीं होना चाहिए'
+      ],
       other_criteria_en: [
         'Non-corporate, non-farm micro or small business enterprise',
         'Should have no past financial default with any bank or financial institution'
@@ -849,6 +1035,8 @@ export const SCHEMES_DATA: Scheme[] = [
       }
     ],
     official_portal_url: 'https://www.mudra.org.in',
+    source_reference_url: 'https://www.mudra.org.in',
+    verification_status: 'verified',
     application_mode: 'both',
     application_steps_en: [
       'Prepare your business proposal and estimate required capital (Shishu / Kishore / Tarun)',
@@ -865,6 +1053,102 @@ export const SCHEMES_DATA: Scheme[] = [
       'कार्यशील पूंजी हेतु मुद्रा कार्ड जारी किया जाता है तथा उपकरण ऋण सीधे विक्रेता को हस्तांतरित होता है'
     ],
     tags: ['MSME', 'Business Loan', 'Startup', 'MUDRA', 'Self Employment'],
-    last_verified_date: '2026-03-01'
+    last_verified_date: '2024-07-23'
+  },
+  {
+    id: 'scheme-pmkvy',
+    slug: 'pm-kaushal-vikas-yojana',
+    code: 'PMKVY',
+    name_en: 'PMKVY 4.0 (Pradhan Mantri Kaushal Vikas Yojana)',
+    name_hi: 'पीएमकेवीवाई 4.0 (प्रधानमंत्री कौशल विकास योजना)',
+    ministry_en: 'Ministry of Skill Development and Entrepreneurship',
+    ministry_hi: 'कौशल विकास एवं उद्यमिता मंत्रालय',
+    category: 'education',
+    tagline_en: 'Free industry-aligned skill training, NSQF certification, and placement assistance for Indian youth.',
+    tagline_hi: 'भारतीय युवाओं के लिए निःशुल्क उद्योग-उन्मुख कौशल प्रशिक्षण, NSQF प्रमाणन और रोजगार सहायता।',
+    summary_en: 'Flagship skill certification scheme providing industry-relevant training, upskilling, and Recognition of Prior Learning (RPL) to school/college dropouts and unemployed youth in future-ready domains like Industry 4.0, AI, Green Energy, and Healthcare.',
+    summary_hi: 'कौशल विकास मंत्रालय की प्रमुख योजना जो स्कूल/कॉलेज छोड़ चुके युवाओं तथा बेरोजगारों को आधुनिक क्षेत्रों (इंडस्ट्री 4.0, एआई, ग्रीन एनर्जी, स्वास्थ्य) में निःशुल्क कौशल प्रशिक्षण व प्रमाणन देती है।',
+    benefits_en: [
+      '100% free training and government assessment without any fee',
+      'Government-recognized National Skills Qualifications Framework (NSQF) certification',
+      'Monetary reward/stipend upon successful completion and assessment',
+      'Apprenticeship and job placement facilitation through Skill India Digital portal'
+    ],
+    benefits_hi: [
+      'बिना किसी शुल्क के 100% निःशुल्क सरकारी प्रशिक्षण और मूल्यांकन',
+      'सरकार द्वारा मान्यता प्राप्त राष्ट्रीय कौशल योग्यता फ्रेमवर्क (NSQF) प्रमाणपत्र',
+      'सफल प्रशिक्षण और मूल्यांकन उपरांत मौद्रिक स्टाइपेंड/प्रोत्साहन',
+      'स्किल इंडिया डिजिटल पोर्टल के माध्यम से अप्रेंटिसशिप और रोजगार समन्वय'
+    ],
+    financial_benefit_amount: 'Free Skill Training + Certification',
+    structured_rules: {
+      min_age: 15,
+      max_age: 45,
+      unevaluated_conditions_en: [
+        'Targeted primarily at unemployed youth or school/college dropouts seeking technical upskilling',
+        'Mandatory Aadhaar-authenticated attendance (AEBAS) at accredited training center'
+      ],
+      unevaluated_conditions_hi: [
+        'तकनीकी कौशल चाहने वाले बेरोजगार युवाओं अथवा स्कूल/कॉलेज छोड़ चुके छात्रों के लिए',
+        'प्रत्यायित प्रशिक्षण केंद्र पर आधार आधारित बायोमेट्रिक उपस्थिति (AEBAS) अनिवार्य'
+      ],
+      other_criteria_en: [
+        'Indian citizen with valid photo identification and bank account'
+      ],
+      other_criteria_hi: [
+        'वैध पहचान पत्र और बैंक खाते वाला भारतीय नागरिक'
+      ]
+    },
+    documents: [
+      {
+        id: 'doc-pmkvy-1',
+        scheme_id: 'scheme-pmkvy',
+        document_name_en: 'Aadhaar Card',
+        document_name_hi: 'आधार कार्ड',
+        is_mandatory: true,
+        description_en: 'Mandatory identification for AEBAS biometric attendance and DigiLocker skill card.',
+        description_hi: 'बायोमेट्रिक उपस्थिति और डिजिलॉकर स्किल कार्ड हेतु अनिवार्य आधार।'
+      },
+      {
+        id: 'doc-pmkvy-2',
+        scheme_id: 'scheme-pmkvy',
+        document_name_en: 'Bank Account Passbook (Aadhaar Seeded)',
+        document_name_hi: 'बैंक खाता पासबुक (आधार सीडेड)',
+        is_mandatory: true,
+        description_en: 'To disburse completion stipend directly via DBT.',
+        description_hi: 'डीबीटी के माध्यम से प्रशिक्षण समापन स्टाइपेंड प्राप्त करने हेतु।'
+      },
+      {
+        id: 'doc-pmkvy-3',
+        scheme_id: 'scheme-pmkvy',
+        document_name_en: 'Educational Qualification Certificate / School Leaving Proof',
+        document_name_hi: 'शैक्षणिक योग्यता प्रमाण पत्र / स्कूल छोड़ने का प्रमाण',
+        is_mandatory: false,
+        description_en: 'Prior educational record for course entry level matching.',
+        description_hi: 'पाठ्यक्रम के प्रवेश स्तर से मिलान के लिए शैक्षणिक रिकॉर्ड।'
+      }
+    ],
+    official_portal_url: 'https://www.skillindiadigital.gov.in',
+    source_reference_url: 'https://www.pmkvyofficial.org',
+    verification_status: 'verified',
+    application_mode: 'both',
+    application_steps_en: [
+      'Register on Skill India Digital portal (skillindiadigital.gov.in) with Aadhaar OTR',
+      'Explore available skill courses and sectors near your location',
+      'Select accredited PMKVY training center and batch',
+      'Undergo hands-on classroom and lab training with AEBAS attendance',
+      'Pass external assessment by Sector Skill Council (SSC) evaluator',
+      'Download digital NSQF certificate and Skill India Card from DigiLocker'
+    ],
+    application_steps_hi: [
+      'आधार ओटीआर के साथ स्किल इंडिया डिजिटल पोर्टल (skillindiadigital.gov.in) पर पंजीकरण करें',
+      'अपने निकटतम उपलब्ध कौशल पाठ्यक्रमों और क्षेत्रों को खोजें',
+      'संबद्ध पीएमकेवीवाई प्रशिक्षण केंद्र और बैच का चयन करें',
+      'बायोमेट्रिक उपस्थिति के साथ व्यावहारिक कक्षा और लैब प्रशिक्षण प्राप्त करें',
+      'सेक्टर स्किल काउंसिल (SSC) के मूल्यांकनकर्ता द्वारा आयोजित परीक्षा उत्तीर्ण करें',
+      'डिजिलॉकर से डिजिटल NSQF प्रमाणपत्र और स्किल इंडिया कार्ड डाउनलोड करें'
+    ],
+    tags: ['Skill Training', 'Youth', 'NSQF', 'Certification', 'Employment'],
+    last_verified_date: '2024-05-10'
   }
 ];

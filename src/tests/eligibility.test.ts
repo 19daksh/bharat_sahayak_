@@ -27,7 +27,9 @@ export function runEligibilityTests(): { passed: number; failed: number; results
     gender: 'male',
     occupation: 'Farmer',
     land_ownership_acres: 2.5,
-    state: 'Uttar Pradesh'
+    state: 'Uttar Pradesh',
+    is_taxpayer: false,
+    is_government_employee: false
   };
   const res1 = evaluateEligibility(farmerProfile, pmKisan);
   assert(res1.status === 'eligible', 'Eligible farmer should be marked eligible for PM-KISAN');
@@ -37,7 +39,9 @@ export function runEligibilityTests(): { passed: number; failed: number; results
   const incompleteProfile: Partial<Profile> = {
     age: 35,
     gender: 'female',
-    occupation: 'Farmer'
+    occupation: 'Farmer',
+    is_taxpayer: false,
+    is_government_employee: false
     // land_ownership_acres is missing!
   };
   const res2 = evaluateEligibility(incompleteProfile, pmKisan);
@@ -81,6 +85,25 @@ export function runEligibilityTests(): { passed: number; failed: number; results
   };
   const res6 = evaluateEligibility(streetVendorUrban, pmSvanidhi);
   assert(res6.status === 'eligible', 'Urban street vendor qualifies for PM SVANidhi');
+
+  // TEST 6: PMKVY 4.0 Youth Skill Training (Age 15-45)
+  const pmkvy = SCHEMES_DATA.find(s => s.code === 'PMKVY')!;
+  const youthProfile: Partial<Profile> = {
+    age: 21,
+    education: '10th Pass'
+  };
+  const res7 = evaluateEligibility(youthProfile, pmkvy);
+  assert(res7.status === 'eligible', 'Youth aged 21 qualifies for PMKVY skill certification');
+
+  // TEST 7: Missing taxpayer status yields potentially_eligible for APY
+  const apy = SCHEMES_DATA.find(s => s.code === 'APY')!;
+  const unverifiedTaxpayer: Partial<Profile> = {
+    age: 26
+    // is_taxpayer is missing!
+  };
+  const res8 = evaluateEligibility(unverifiedTaxpayer, apy);
+  assert(res8.status === 'potentially_eligible', 'Missing is_taxpayer field yields potentially_eligible for APY');
+  assert(res8.missing_profile_fields.includes('is_taxpayer'), 'is_taxpayer correctly identified as missing');
 
   return { passed, failed, results };
 }

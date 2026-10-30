@@ -36,6 +36,8 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({
   const { language, t } = useTranslation();
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAppId, setEditingAppId] = useState<string | null>(null);
+  const [appToDelete, setAppToDelete] = useState<Application | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Form states for new application
   const [newSchemeId, setNewSchemeId] = useState(SCHEMES_DATA[0].id);
@@ -115,13 +117,17 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({
     }
   };
 
-  const handleDelete = async (appId: string) => {
-    if (!window.confirm(t.confirmDeleteApp)) return;
+  const handleConfirmDelete = async () => {
+    if (!appToDelete) return;
+    setIsDeleting(true);
     try {
-      await deleteApplication(userId, appId);
-      setApplications(prev => prev.filter(a => a.id !== appId));
+      await deleteApplication(userId, appToDelete.id);
+      setApplications(prev => prev.filter(a => a.id !== appToDelete.id));
+      setAppToDelete(null);
     } catch (err) {
       console.error('Error deleting application:', err);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -308,9 +314,10 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({
                         </button>
 
                         <button
-                          onClick={() => handleDelete(app.id)}
+                          id={`btn-delete-app-${app.id}`}
+                          onClick={() => setAppToDelete(app)}
                           className="p-2 rounded-lg border border-rose-200 dark:border-rose-800/80 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
-                          title="Delete application"
+                          title="Delete application record"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -445,6 +452,57 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Application Confirmation Modal */}
+      {appToDelete && (
+        <div 
+          id="modal-confirm-delete"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 dark:bg-black/70 backdrop-blur-xs"
+        >
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-md w-full p-6 shadow-xl relative animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  {language === 'en' ? 'Delete Application Record?' : 'आवेदन रिकॉर्ड हटाएं?'}
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400 font-mono">
+                  {appToDelete.reference_number}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-stone-600 dark:text-stone-300 mb-6 leading-relaxed">
+              {t.confirmDeleteApp}
+            </p>
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                id="btn-cancel-delete"
+                onClick={() => setAppToDelete(null)}
+                disabled={isDeleting}
+                className="px-4 py-2 rounded-lg border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                id="btn-confirm-delete"
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting 
+                  ? t.loading 
+                  : (language === 'en' ? 'Yes, Delete Record' : 'हाँ, रिकॉर्ड हटाएं')}
+              </button>
+            </div>
           </div>
         </div>
       )}

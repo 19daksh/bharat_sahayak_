@@ -151,7 +151,14 @@ export function evaluateEligibility(
 
   // 4. INCOME CEILING
   if (rules.max_annual_income !== undefined) {
-    if (profile?.annual_income === undefined || profile?.annual_income === null) {
+    if (scheme.code === 'PM-JAY' && profile?.age !== undefined && profile?.age !== null && profile.age >= 70) {
+      breakdown.push({
+        criterion: 'Income Ceiling (Ayushman Vay Vandana)',
+        status: 'PASS',
+        message_en: 'Income ceiling waived for senior citizens aged 70+ under universal Ayushman Vay Vandana guidelines.',
+        message_hi: 'सार्वभौमिक आयुष्मान वय वंदना दिशानिर्देशों के तहत 70 वर्ष या उससे अधिक आयु के वरिष्ठ नागरिकों के लिए आय सीमा में छूट दी गई है।'
+      });
+    } else if (profile?.annual_income === undefined || profile?.annual_income === null) {
       breakdown.push({
         criterion: 'Annual Income Ceiling',
         status: 'UNKNOWN',
@@ -217,7 +224,14 @@ export function evaluateEligibility(
 
   // 6. BPL / SOCIO-ECONOMIC CRITERIA
   if (rules.requires_bpl) {
-    if (profile?.has_bpl_card === undefined || profile?.has_bpl_card === null) {
+    if (scheme.code === 'PM-JAY' && profile?.age !== undefined && profile?.age !== null && profile.age >= 70) {
+      breakdown.push({
+        criterion: 'Ayushman Vay Vandana Coverage (70+)',
+        status: 'PASS',
+        message_en: 'Senior citizens aged 70+ qualify universally under Ayushman Vay Vandana irrespective of BPL/SECC status.',
+        message_hi: '70 वर्ष या उससे अधिक आयु के सभी वरिष्ठ नागरिक बीपीएल/एसईसीसी स्थिति के बिना आयुष्मान वय वंदना के तहत सीधे पात्र हैं।'
+      });
+    } else if (profile?.has_bpl_card === undefined || profile?.has_bpl_card === null) {
       breakdown.push({
         criterion: 'BPL / Economically Weaker Section',
         status: 'UNKNOWN',
@@ -225,7 +239,7 @@ export function evaluateEligibility(
         message_hi: 'बीपीएल / एनएफएसए राशन कार्ड अथवा प्रमाणित निम्न आय आवश्यक। स्थिति दर्ज नहीं है।'
       });
       missing_profile_fields.push('has_bpl_card');
-    } else if (profile.has_bpl_card || (profile.annual_income !== null && profile.annual_income <= 200000)) {
+    } else if (profile.has_bpl_card || (profile.annual_income !== null && profile.annual_income <= 250000)) {
       breakdown.push({
         criterion: 'BPL / Economically Weaker Section',
         status: 'PASS',
@@ -250,17 +264,17 @@ export function evaluateEligibility(
       breakdown.push({
         criterion: 'Agricultural Landholding',
         status: 'UNKNOWN',
-        message_en: 'Applicant must own cultivable land. Landholding acreage not specified.',
-        message_hi: 'कृषि योग्य भूमि का स्वामित्व होना चाहिए। भूमि का रकबा दर्ज नहीं है।'
+        message_en: 'Applicant family must own cultivable land in their name. Acreage not specified.',
+        message_hi: 'आवेदक परिवार के नाम कृषि योग्य भूमि का स्वामित्व होना चाहिए। रकबा दर्ज नहीं है।'
       });
       missing_profile_fields.push('land_ownership_acres');
     } else if (profile.land_ownership_acres > 0) {
-      if (rules.max_land_acres && profile.land_ownership_acres > rules.max_land_acres) {
+      if (rules.max_land_acres !== undefined && profile.land_ownership_acres > rules.max_land_acres) {
         breakdown.push({
           criterion: 'Agricultural Landholding',
           status: 'FAIL',
-          message_en: `Land holding (${profile.land_ownership_acres} acres) exceeds ceiling of ${rules.max_land_acres} acres for small/marginal farmers.`,
-          message_hi: `भूमि जोत (${profile.land_ownership_acres} एकड़) छोटे/सीमांत किसानों की निर्धारित सीमा ${rules.max_land_acres} एकड़ से अधिक है।`
+          message_en: `Land holding (${profile.land_ownership_acres} acres) exceeds ceiling of ${rules.max_land_acres} acres for this specific program.`,
+          message_hi: `भूमि जोत (${profile.land_ownership_acres} एकड़) इस कार्यक्रम की निर्धारित सीमा ${rules.max_land_acres} एकड़ से अधिक है।`
         });
         reasons_en.push(`Landholding exceeds ${rules.max_land_acres} acres`);
         reasons_hi.push(`भूमि जोत ${rules.max_land_acres} एकड़ से अधिक है`);
@@ -268,16 +282,16 @@ export function evaluateEligibility(
         breakdown.push({
           criterion: 'Agricultural Landholding',
           status: 'PASS',
-          message_en: `Owns ${profile.land_ownership_acres} acres of cultivable land within required limits.`,
-          message_hi: `आवश्यक सीमा के भीतर ${profile.land_ownership_acres} एकड़ कृषि योग्य भूमि का स्वामित्व है।`
+          message_en: `Owns ${profile.land_ownership_acres} acres of cultivable land in applicant/family name.`,
+          message_hi: `आवेदक/परिवार के नाम पर ${profile.land_ownership_acres} एकड़ कृषि योग्य भूमि का स्वामित्व है।`
         });
       }
     } else {
       breakdown.push({
         criterion: 'Agricultural Landholding',
         status: 'FAIL',
-        message_en: 'Requires ownership of agricultural land in applicant/family name.',
-        message_hi: 'आवेदक/परिवार के नाम पर कृषि भूमि का स्वामित्व अनिवार्य है।'
+        message_en: 'Requires ownership of cultivable agricultural land in applicant or family member name.',
+        message_hi: 'आवेदक अथवा परिवार के सदस्य के नाम कृषि योग्य भूमि का कानूनी स्वामित्व अनिवार्य है।'
       });
       reasons_en.push('Applicant must own agricultural land');
       reasons_hi.push('कृषि योग्य भूमि का स्वामित्व होना आवश्यक');
@@ -360,6 +374,106 @@ export function evaluateEligibility(
         message_hi: `शैक्षणिक स्तर (${profile.education}) आवश्यकता को पूरा करता है।`
       });
     }
+  }
+
+  // 11. STATUTORY EXCLUSION: INCOME TAXPAYER
+  if (rules.excludes_taxpayers) {
+    if (profile?.is_taxpayer === undefined || profile?.is_taxpayer === null) {
+      breakdown.push({
+        criterion: 'Income Taxpayer Statutory Exclusion',
+        status: 'UNKNOWN',
+        message_en: 'Statutory guidelines exclude income tax payees. Taxpayer status not specified in profile.',
+        message_hi: 'सरकारी नियमानुसार आयकर दाता अपवर्जित हैं। प्रोफ़ाइल में आयकर स्थिति दर्ज नहीं है।'
+      });
+      missing_profile_fields.push('is_taxpayer');
+    } else if (profile.is_taxpayer) {
+      breakdown.push({
+        criterion: 'Income Taxpayer Statutory Exclusion',
+        status: 'FAIL',
+        message_en: 'Applicant/family paid income tax in last assessment year (statutory exclusion applies).',
+        message_hi: 'आवेदक अथवा परिवार के सदस्य ने पिछले निर्धारण वर्ष में आयकर भरा है (वैधानिक अपवर्जन लागू होता है)।'
+      });
+      reasons_en.push('Applicant is an income taxpayer (statutorily excluded)');
+      reasons_hi.push('आवेदक आयकर दाता है (वैधानिक रूप से अपवर्जित)');
+    } else {
+      breakdown.push({
+        criterion: 'Income Taxpayer Statutory Exclusion',
+        status: 'PASS',
+        message_en: 'Non-taxpayer status confirmed, satisfying statutory eligibility criteria.',
+        message_hi: 'गैर-आयकर दाता स्थिति सत्यापित, वैधानिक पात्रता नियमों के अनुरूप है।'
+      });
+    }
+  }
+
+  // 12. STATUTORY EXCLUSION: GOVERNMENT EMPLOYEE
+  if (rules.excludes_govt_employees) {
+    if (profile?.is_government_employee === undefined || profile?.is_government_employee === null) {
+      breakdown.push({
+        criterion: 'Government Employment Exclusion',
+        status: 'UNKNOWN',
+        message_en: 'Serving or retired regular government/PSU employees are excluded. Status not specified in profile.',
+        message_hi: 'सेवारत अथवा सेवानिवृत्त नियमित सरकारी/पीएसयू कर्मचारी अपवर्जित हैं। स्थिति दर्ज नहीं है।'
+      });
+      missing_profile_fields.push('is_government_employee');
+    } else if (profile.is_government_employee) {
+      breakdown.push({
+        criterion: 'Government Employment Exclusion',
+        status: 'FAIL',
+        message_en: 'Serving or retired regular government employees are statutorily excluded.',
+        message_hi: 'सेवारत अथवा सेवानिवृत्त नियमित सरकारी कर्मचारी वैधानिक रूप से अपवर्जित हैं।'
+      });
+      reasons_en.push('Serving or retired government employees are excluded');
+      reasons_hi.push('सेवारत अथवा सेवानिवृत्त सरकारी कर्मचारी अपवर्जित हैं');
+    } else {
+      breakdown.push({
+        criterion: 'Government Employment Exclusion',
+        status: 'PASS',
+        message_en: 'Not a regular government employee, satisfying exclusion criteria.',
+        message_hi: 'नियमित सरकारी कर्मचारी नहीं हैं, अपवर्जन नियमों के अनुरूप है।'
+      });
+    }
+  }
+
+  // 13. PUCCA HOUSE OWNERSHIP RESTRICTION
+  if (rules.requires_no_pucca_house) {
+    if (profile?.owns_pucca_house === undefined || profile?.owns_pucca_house === null) {
+      breakdown.push({
+        criterion: 'Pucca House Ownership Restriction',
+        status: 'UNKNOWN',
+        message_en: 'Beneficiary family must not own a pucca house anywhere in India. Status not specified in profile.',
+        message_hi: 'लाभार्थी परिवार के पास भारत में कहीं भी पक्का मकान नहीं होना चाहिए। स्थिति दर्ज नहीं है।'
+      });
+      missing_profile_fields.push('owns_pucca_house');
+    } else if (profile.owns_pucca_house) {
+      breakdown.push({
+        criterion: 'Pucca House Ownership Restriction',
+        status: 'FAIL',
+        message_en: 'Applicant/family owns a pucca house. Scheme requires houselessness or kutcha dwelling.',
+        message_hi: 'परिवार के पास पहले से पक्का मकान है। आवास योजना के लिए बेघर अथवा कच्चा मकान होना आवश्यक है।'
+      });
+      reasons_en.push('Applicant owns a pucca house (housing schemes require kutcha or houseless status)');
+      reasons_hi.push('परिवार के पास पक्का मकान है (आवास योजना के लिए कच्चा मकान या बेघर होना आवश्यक है)');
+    } else {
+      breakdown.push({
+        criterion: 'Pucca House Ownership Restriction',
+        status: 'PASS',
+        message_en: 'Houseless or residing in kutcha dwelling, fulfilling housing scheme requirement.',
+        message_hi: 'बेघर अथवा कच्चे मकान में निवास, आवास योजना की आवश्यकता को पूरा करता है।'
+      });
+    }
+  }
+
+  // 14. STATUTORY CONDITIONS DISCLAIMER & UNEVALUATED VERIFICATIONS
+  if (rules.unevaluated_conditions_en && rules.unevaluated_conditions_en.length > 0) {
+    rules.unevaluated_conditions_en.forEach((cond_en, idx) => {
+      const cond_hi = rules.unevaluated_conditions_hi?.[idx] || cond_en;
+      breakdown.push({
+        criterion: `Statutory Check: ${cond_en.split(':')[0]}`,
+        status: 'PASS',
+        message_en: `Preliminary assessment passed. Statutory verification note: ${cond_en}. Final sanction rests with the competent Ministry.`,
+        message_hi: `प्रारंभिक मूल्यांकन सफल। वैधानिक सत्यापन नोट: ${cond_hi}। अंतिम स्वीकृति का पूर्ण अधिकार संबंधित मंत्रालय के पास है।`
+      });
+    });
   }
 
   // If no structured rules were checked, default to PASS

@@ -266,10 +266,11 @@ export async function getProfile(userId: string): Promise<Profile> {
     }
   }
 
-  const stored = safeStorage.getItem(STORAGE_KEYS.PROFILE);
+  const userProfileKey = `${STORAGE_KEYS.PROFILE}_${userId}`;
+  const stored = safeStorage.getItem(userProfileKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.PROFILE) : null);
   if (!stored) {
     const profile = { ...DEFAULT_PROFILE, user_id: userId };
-    safeStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    safeStorage.setItem(userProfileKey, JSON.stringify(profile));
     return profile;
   }
   try {
@@ -304,7 +305,8 @@ export async function updateProfile(userId: string, updates: Partial<Profile>): 
     ...updates,
     updated_at: new Date().toISOString()
   };
-  safeStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+  const userProfileKey = `${STORAGE_KEYS.PROFILE}_${userId}`;
+  safeStorage.setItem(userProfileKey, JSON.stringify(updated));
   return updated;
 }
 
@@ -320,12 +322,13 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
     if (!error && data) return data as UserDocument[];
   }
 
-  const stored = safeStorage.getItem(STORAGE_KEYS.DOCUMENTS);
+  const userDocsKey = `${STORAGE_KEYS.DOCUMENTS}_${userId}`;
+  const stored = safeStorage.getItem(userDocsKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.DOCUMENTS) : null);
   if (!stored) {
     // Seed basic documents as ready/missing
     const initialDocs: UserDocument[] = [
       {
-        id: 'udoc-1',
+        id: `udoc-${userId}-1`,
         user_id: userId,
         document_name: 'Aadhaar Card',
         status: 'ready',
@@ -333,7 +336,7 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
         updated_at: new Date().toISOString()
       },
       {
-        id: 'udoc-2',
+        id: `udoc-${userId}-2`,
         user_id: userId,
         document_name: 'Bank Account Passbook (Aadhaar Seeded)',
         status: 'ready',
@@ -341,7 +344,7 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
         updated_at: new Date().toISOString()
       },
       {
-        id: 'udoc-3',
+        id: `udoc-${userId}-3`,
         user_id: userId,
         document_name: 'Land Ownership Records (Khatauni / RoR)',
         status: 'ready',
@@ -349,7 +352,7 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
         updated_at: new Date().toISOString()
       },
       {
-        id: 'udoc-4',
+        id: `udoc-${userId}-4`,
         user_id: userId,
         document_name: 'Ration Card (NFSA / BPL)',
         status: 'missing',
@@ -357,12 +360,13 @@ export async function getUserDocuments(userId: string): Promise<UserDocument[]> 
         updated_at: new Date().toISOString()
       }
     ];
-    safeStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(initialDocs));
+    safeStorage.setItem(userDocsKey, JSON.stringify(initialDocs));
     return initialDocs;
   }
 
   try {
-    return JSON.parse(stored);
+    const parsed: UserDocument[] = JSON.parse(stored);
+    return parsed.filter(d => d.user_id === userId || !d.user_id);
   } catch {
     return [];
   }
@@ -417,7 +421,8 @@ export async function toggleDocumentStatus(
     docs.push(updatedDoc);
   }
 
-  safeStorage.setItem(STORAGE_KEYS.DOCUMENTS, JSON.stringify(docs));
+  const userDocsKey = `${STORAGE_KEYS.DOCUMENTS}_${userId}`;
+  safeStorage.setItem(userDocsKey, JSON.stringify(docs));
   return updatedDoc;
 }
 
@@ -432,7 +437,8 @@ export async function getActionPlanItems(userId: string, schemeId?: string): Pro
     if (!error && data) return data as ActionPlanItem[];
   }
 
-  const stored = safeStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
+  const userPlansKey = `${STORAGE_KEYS.ACTION_PLANS}_${userId}`;
+  const stored = safeStorage.getItem(userPlansKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.ACTION_PLANS) : null);
   const allPlans: ActionPlanItem[] = stored ? JSON.parse(stored) : [];
   if (schemeId) {
     return allPlans.filter(p => p.scheme_id === schemeId);
@@ -446,7 +452,8 @@ export async function saveActionPlanItems(userId: string, items: ActionPlanItem[
     return;
   }
 
-  const stored = safeStorage.getItem(STORAGE_KEYS.ACTION_PLANS);
+  const userPlansKey = `${STORAGE_KEYS.ACTION_PLANS}_${userId}`;
+  const stored = safeStorage.getItem(userPlansKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.ACTION_PLANS) : null);
   let allPlans: ActionPlanItem[] = stored ? JSON.parse(stored) : [];
   
   for (const item of items) {
@@ -457,7 +464,7 @@ export async function saveActionPlanItems(userId: string, items: ActionPlanItem[
       allPlans.push(item);
     }
   }
-  safeStorage.setItem(STORAGE_KEYS.ACTION_PLANS, JSON.stringify(allPlans));
+  safeStorage.setItem(userPlansKey, JSON.stringify(allPlans));
 }
 
 // ==============================================================================
@@ -473,12 +480,13 @@ export async function getApplications(userId: string): Promise<Application[]> {
     if (!error && data) return data as Application[];
   }
 
-  const stored = safeStorage.getItem(STORAGE_KEYS.APPLICATIONS);
+  const userAppsKey = `${STORAGE_KEYS.APPLICATIONS}_${userId}`;
+  const stored = safeStorage.getItem(userAppsKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.APPLICATIONS) : null);
   if (!stored) {
     // Initial real application sample for user
     const initialApps: Application[] = [
       {
-        id: 'app-sample-1',
+        id: `app-sample-${userId}`,
         user_id: userId,
         scheme_id: 'scheme-pm-kisan',
         reference_number: 'PMK-UP-2026-88194',
@@ -490,12 +498,13 @@ export async function getApplications(userId: string): Promise<Application[]> {
         updated_at: '2026-02-10T14:30:00.000Z'
       }
     ];
-    safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(initialApps));
+    safeStorage.setItem(userAppsKey, JSON.stringify(initialApps));
     return initialApps;
   }
 
   try {
-    return JSON.parse(stored);
+    const parsed: Application[] = JSON.parse(stored);
+    return parsed.filter(a => a.user_id === userId || !a.user_id);
   } catch {
     return [];
   }
@@ -545,7 +554,8 @@ export async function createApplication(
 
   const apps = await getApplications(userId);
   apps.unshift(newApp);
-  safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+  const userAppsKey = `${STORAGE_KEYS.APPLICATIONS}_${userId}`;
+  safeStorage.setItem(userAppsKey, JSON.stringify(apps));
   return newApp;
 }
 
@@ -579,7 +589,8 @@ export async function updateApplication(
     updated_at: new Date().toISOString()
   };
   apps[idx] = updated;
-  safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+  const userAppsKey = `${STORAGE_KEYS.APPLICATIONS}_${userId}`;
+  safeStorage.setItem(userAppsKey, JSON.stringify(apps));
   return updated;
 }
 
@@ -598,7 +609,8 @@ export async function deleteApplication(userId: string, applicationId: string): 
 
   const apps = await getApplications(userId);
   const filtered = apps.filter(a => a.id !== applicationId);
-  safeStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(filtered));
+  const userAppsKey = `${STORAGE_KEYS.APPLICATIONS}_${userId}`;
+  safeStorage.setItem(userAppsKey, JSON.stringify(filtered));
 }
 
 // ==============================================================================
@@ -618,10 +630,12 @@ export async function getChatHistory(userId: string): Promise<ChatMessage[]> {
     }
   }
 
-  const stored = safeStorage.getItem(STORAGE_KEYS.CHAT);
+  const userChatKey = `${STORAGE_KEYS.CHAT}_${userId}`;
+  const stored = safeStorage.getItem(userChatKey) || (userId === 'user-demo-citizen' ? safeStorage.getItem(STORAGE_KEYS.CHAT) : null);
   if (!stored) return [];
   try {
-    return JSON.parse(stored);
+    const parsed: ChatMessage[] = JSON.parse(stored);
+    return parsed.filter(m => m.user_id === userId || !m.user_id);
   } catch {
     return [];
   }
@@ -658,7 +672,8 @@ export async function saveChatMessage(
 
   const history = await getChatHistory(userId);
   history.push(newMsg);
-  safeStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(history));
+  const userChatKey = `${STORAGE_KEYS.CHAT}_${userId}`;
+  safeStorage.setItem(userChatKey, JSON.stringify(history));
   return newMsg;
 }
 

@@ -1,5 +1,8 @@
 import { runEligibilityTests } from './eligibility.test';
 import { runNotificationTests } from './notifications.test';
+import { runSchemesAndFeedbackTests } from './schemesAndFeedback.test';
+import { runActionPlanTests } from './actionPlan.test';
+import { runDataIsolationAndSecurityTests } from './dataIsolationAndSecurity.test';
 
 async function main() {
   console.log('========================================');
@@ -16,8 +19,23 @@ async function main() {
   notifResult.results.forEach(r => console.log(r));
   console.log(`Passed: ${notifResult.passed}, Failed: ${notifResult.failed}\n`);
 
-  const totalPassed = eligResult.passed + notifResult.passed;
-  const totalFailed = eligResult.failed + notifResult.failed;
+  console.log('--- 3. Scheme Catalog & Feedback Tests ---');
+  const schemeResult = runSchemesAndFeedbackTests();
+  schemeResult.results.forEach(r => console.log(r));
+  console.log(`Passed: ${schemeResult.passed}, Failed: ${schemeResult.failed}\n`);
+
+  console.log('--- 4. Action Plan & Document Synchronization Tests ---');
+  const actionResult = await runActionPlanTests();
+  actionResult.results.forEach(r => console.log(r));
+  console.log(`Passed: ${actionResult.passed}, Failed: ${actionResult.failed}\n`);
+
+  console.log('--- 5. Data Isolation, Boundary Conditions & Exclusions Tests ---');
+  const securityResult = await runDataIsolationAndSecurityTests();
+  securityResult.results.forEach(r => console.log(r));
+  console.log(`Passed: ${securityResult.passed}, Failed: ${securityResult.failed}\n`);
+
+  const totalPassed = eligResult.passed + notifResult.passed + schemeResult.passed + actionResult.passed + securityResult.passed;
+  const totalFailed = eligResult.failed + notifResult.failed + schemeResult.failed + actionResult.failed + securityResult.failed;
 
   console.log('========================================');
   console.log(`TOTAL: ${totalPassed} PASSED, ${totalFailed} FAILED`);

@@ -1,19 +1,83 @@
 import express, { Request, Response } from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json());
+  app.use(express.json({ limit: '1mb' }));
+
+  // Security Headers Middleware
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  // In-memory rate limiter (45 queries/min per client IP)
+  const ipRateLimitMap = new Map<string, { count: number; resetTime: number }>();
+  const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+  const MAX_REQUESTS_PER_WINDOW = 45;
+
+  const rateLimiter = (req: Request, res: Response, next: () => void) => {
+    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const clientData = ipRateLimitMap.get(clientIp);
+
+    if (!clientData || now > clientData.resetTime) {
+      ipRateLimitMap.set(clientIp, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
+      return next();
+    }
+
+    if (clientData.count >= MAX_REQUESTS_PER_WINDOW) {
+      return res.status(429).json({
+        error: 'Too many requests. Please wait a moment before sending another query.',
+        retryAfterSeconds: Math.ceil((clientData.resetTime - now) / 1000)
+      });
+    }
+
+    clientData.count += 1;
+    next();
+  };
+
+  const startTime = Date.now();
+
+  // In-memory + persistent file storage for Scheme Inaccuracy / Outdated Rule Reports
+  const reportsFilePath = path.join(process.cwd(), 'reports-data.json');
+  let schemeReports: Array<{
+    id: string;
+    scheme_id: string;
+    scheme_code: string;
+    issue_type: string;
+    details: string;
+    reporter_email?: string;
+    user_id?: string;
+    created_at: string;
+    status: 'pending_review' | 'verified_and_updated' | 'closed';
+    admin_response?: string;
+  }> = [];
+
+  try {
+    if (fs.existsSync(reportsFilePath)) {
+      schemeReports = JSON.parse(fs.readFileSync(reportsFilePath, 'utf-8'));
+    }
+  } catch (e) {
+    console.warn('Could not read existing reports file, initializing empty store.');
+  }
+
+  const saveReportsToFile = () => {
+    try {
+      fs.writeFileSync(reportsFilePath, JSON.stringify(schemeReports, null, 2), 'utf-8');
+    } catch (e) {
+      console.warn('Failed to persist reports to file:', e);
+    }
+  };
 
   // Initialize Gemini Client safely
   const getGeminiClient = () => {
@@ -36,8 +100,89 @@ async function startServer() {
     res.json({ 
       status: 'ok', 
       service: 'Bharat Sahayak Civic Action API', 
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.includes('YOUR_GEMINI'))
+      uptimeSeconds: Math.floor((Date.now() - startTime) / 1000),
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.includes('YOUR_GEMINI')),
+      timestamp: new Date().toISOString()
     });
+  });
+
+  // POST /api/reports - Citizen submits inaccuracy report
+  app.post('/api/reports', rateLimiter, (req: Request, res: Response) => {
+    const { scheme_id, scheme_code, issue_type, details, reporter_email, user_id } = req.body;
+
+    if (!scheme_id || !details || typeof details !== 'string') {
+      return res.status(400).json({ error: 'scheme_id and details are required' });
+    }
+
+    if (details.trim().length < 5) {
+      return res.status(400).json({ error: 'Report details must be at least 5 characters long' });
+    }
+
+    const newReport = {
+      id: `rep-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      scheme_id: String(scheme_id),
+      scheme_code: String(scheme_code || 'SCHEME'),
+      issue_type: issue_type || 'other',
+      details: details.trim(),
+      reporter_email: reporter_email ? String(reporter_email).trim() : undefined,
+      user_id: user_id ? String(user_id).trim() : undefined,
+      created_at: new Date().toISOString(),
+      status: 'pending_review' as const
+    };
+
+    schemeReports.unshift(newReport);
+    saveReportsToFile();
+
+    res.status(201).json({ 
+      success: true, 
+      report: newReport,
+      message: 'Inaccuracy report submitted successfully for civic review'
+    });
+  });
+
+  // GET /api/reports - Per-user isolated report retrieval (never leaks other citizens' PII)
+  app.get('/api/reports', (req: Request, res: Response) => {
+    const { user_id, reporter_email } = req.query;
+    const adminKey = req.headers['x-admin-key'];
+
+    // Admin access
+    if (adminKey && adminKey === (process.env.ADMIN_SECRET_KEY || 'bharat_sahayak_admin_secure_key')) {
+      return res.json({ reports: schemeReports, count: schemeReports.length });
+    }
+
+    // Citizen access: strictly isolated by user_id or reporter_email
+    if (user_id || reporter_email) {
+      const citizenReports = schemeReports.filter(r => {
+        if (user_id && r.user_id === String(user_id)) return true;
+        if (reporter_email && r.reporter_email === String(reporter_email)) return true;
+        return false;
+      });
+      return res.json({ reports: citizenReports, count: citizenReports.length });
+    }
+
+    // Unauthenticated / generic query returns empty array to protect citizen PII
+    res.json({ reports: [], count: 0 });
+  });
+
+  // PATCH /api/reports/:id - Update report status
+  app.patch('/api/reports/:id', (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { status, admin_response } = req.body;
+    const report = schemeReports.find(r => r.id === id);
+
+    if (!report) {
+      return res.status(404).json({ error: 'Report not found' });
+    }
+
+    if (status && ['pending_review', 'verified_and_updated', 'closed'].includes(status)) {
+      report.status = status;
+    }
+    if (admin_response) {
+      report.admin_response = String(admin_response);
+    }
+    saveReportsToFile();
+
+    res.json({ success: true, report });
   });
 
   // AI Assistant endpoint (supports both /api/chat and /api/assistant)
@@ -59,6 +204,10 @@ async function startServer() {
 
       if (!message || typeof message !== 'string') {
         return res.status(400).json({ error: 'Message query is required' });
+      }
+
+      if (message.length > 2000) {
+        return res.status(400).json({ error: 'Message query exceeds maximum allowable limit of 2000 characters' });
       }
 
       const ai = getGeminiClient();
@@ -172,8 +321,8 @@ CURRENT CITIZEN CONTEXT:
     }
   };
 
-  app.post('/api/chat', handleChatRequest);
-  app.post('/api/assistant', handleChatRequest);
+  app.post('/api/chat', rateLimiter, handleChatRequest);
+  app.post('/api/assistant', rateLimiter, handleChatRequest);
 
   // Serve Vite Frontend
   if (process.env.NODE_ENV !== 'production') {

@@ -22,6 +22,9 @@ export interface Profile {
   land_ownership_acres: number | null;
   has_girl_child: boolean;
   is_street_vendor: boolean;
+  is_taxpayer?: boolean;
+  is_government_employee?: boolean;
+  owns_pucca_house?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +52,11 @@ export interface SchemeStructuredRules {
   max_land_acres?: number;
   requires_girl_child?: boolean;
   is_street_vendor?: boolean;
+  excludes_taxpayers?: boolean;
+  excludes_govt_employees?: boolean;
+  requires_no_pucca_house?: boolean;
+  unevaluated_conditions_en?: string[];
+  unevaluated_conditions_hi?: string[];
   other_criteria_en?: string[];
   other_criteria_hi?: string[];
 }
@@ -84,6 +92,8 @@ export interface Scheme {
   structured_rules: SchemeStructuredRules;
   documents: SchemeDocument[];
   official_portal_url: string;
+  source_reference_url?: string;
+  verification_status: 'verified' | 'pending';
   application_mode: 'online' | 'offline' | 'both';
   application_steps_en: string[];
   application_steps_hi: string[];
