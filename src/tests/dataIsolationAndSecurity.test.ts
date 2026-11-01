@@ -269,5 +269,80 @@ export async function runDataIsolationAndSecurityTests() {
   }, pmJayScheme);
   assert(middleAgeHighIncome.status === 'not_eligible', 'PM-JAY: Non-senior citizen with high income denied without BPL status');
 
+  // ============================================================================
+  // PART 3: REST API TOKEN VERIFICATION & CROSS-USER IMPERSONATION DEFENSE
+  // ============================================================================
+  try {
+    const healthCheck = await fetch('http://localhost:3000/api/health').catch(() => null);
+    if (healthCheck && healthCheck.ok) {
+      // 1. Unauthenticated request must be rejected with 401 Unauthorized
+      const noAuthGet = await fetch('http://localhost:3000/api/reports');
+      assert(noAuthGet.status === 401, 'API Security: Unauthenticated GET /api/reports rejected with 401');
+
+      // 2. Query parameter user_id spoofing without token must be rejected with 401
+      const spoofedParamNoAuth = await fetch('http://localhost:3000/api/reports?user_id=victim-user');
+      assert(spoofedParamNoAuth.status === 401, 'API Security: Untrusted user_id query param rejected with 401');
+
+      // 3. Spoofed user_id in body without credentials must be rejected with 403 Forbidden
+      const spoofedPostNoAuth = await fetch('http://localhost:3000/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheme_id: 'scheme-pm-kisan', details: 'Malicious report injection', user_id: 'victim-user' })
+      });
+      assert(spoofedPostNoAuth.status === 403, 'API Security: Unauthenticated POST with spoofed user_id rejected with 403');
+
+      // 4. Authenticated user attempting to submit under a different user_id must be rejected with 403
+      const crossUserPost = await fetch('http://localhost:3000/api/reports', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer demo-citizen-token'
+        },
+        body: JSON.stringify({ scheme_id: 'scheme-pm-kisan', details: 'Cross-user attempt', user_id: 'victim-user' })
+      });
+      assert(crossUserPost.status === 403, 'API Security: Authenticated caller attempting cross-user POST rejected with 403');
+
+      // 5. Authenticated submission with valid token derives user_id strictly from verified token
+      const validTokenPost = await fetch('http://localhost:3000/api/reports', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer demo-citizen-token'
+        },
+        body: JSON.stringify({ scheme_id: 'scheme-pm-kisan', details: 'Authorized citizen civic feedback' })
+      });
+      const validPostData = await validTokenPost.json();
+      assert(
+        validTokenPost.status === 201 && validPostData.report?.user_id === 'user-demo-citizen',
+        'API Security: Valid Bearer token derives user_id server-side from session identity'
+      );
+
+      // 6. Authenticated GET with query param user_id=victim-user ignores query and returns ONLY caller records
+      const victimParamWithToken = await fetch('http://localhost:3000/api/reports?user_id=victim-user', {
+        headers: { 'Authorization': 'Bearer demo-citizen-token' }
+      });
+      const victimParamData = await victimParamWithToken.json();
+      const onlyContainsDemoUser = Array.isArray(victimParamData.reports) && 
+        victimParamData.reports.every((r: any) => r.user_id === 'user-demo-citizen');
+      assert(
+        victimParamWithToken.status === 200 && onlyContainsDemoUser,
+        'API Security: Server ignores untrusted query params and isolates records strictly by verified token'
+      );
+
+      // 7. PATCH /api/reports/:id without administrative key or role rejected with 403 Forbidden
+      const unauthorizedPatch = await fetch('http://localhost:3000/api/reports/rep-12345', {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer demo-citizen-token'
+        },
+        body: JSON.stringify({ status: 'verified_and_updated' })
+      });
+      assert(unauthorizedPatch.status === 403, 'API Security: Non-admin PATCH /api/reports/:id rejected with 403');
+    }
+  } catch (err) {
+    console.warn('API endpoint live security test skipped or encountered network issue:', err);
+  }
+
   return { passed, failed, results };
 }

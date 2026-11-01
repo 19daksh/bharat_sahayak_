@@ -1,3 +1,5 @@
+import { getAuthToken } from './supabase';
+
 export interface SchemeInaccuracyReport {
   id: string;
   scheme_id: string;
@@ -40,22 +42,26 @@ export function submitSchemeReport(
     inMemoryReports.unshift(newReport);
   }
 
-  // Fire-and-forget sync to backend API if in browser
+  // Fire-and-forget sync to backend API if in browser with bearer token
   if (typeof window !== 'undefined' && window.fetch) {
-    fetch('/api/reports', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newReport)
-    }).catch(err => {
-      console.warn('Background sync of report to /api/reports failed:', err);
-    });
+    getAuthToken().then(token => {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      fetch('/api/reports', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(newReport)
+      }).catch(err => {
+        console.warn('Background sync of report to /api/reports failed:', err);
+      });
+    }).catch(() => {});
   }
 
   return newReport;
 }
 
 /**
- * Asynchronous submission directly targeting persistent server endpoint
+ * Asynchronous submission directly targeting persistent server endpoint with verified Bearer token
  */
 export async function submitSchemeReportAsync(
   report: Omit<SchemeInaccuracyReport, 'id' | 'created_at' | 'status'>
@@ -64,9 +70,15 @@ export async function submitSchemeReportAsync(
 
   if (typeof window !== 'undefined' && window.fetch) {
     try {
+      const token = await getAuthToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const response = await fetch('/api/reports', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(report)
       });
       if (response.ok) {
@@ -106,19 +118,21 @@ export function getSchemeReports(userId?: string): SchemeInaccuracyReport[] {
 }
 
 /**
- * Fetch citizen's isolated tickets from server API
+ * Fetch citizen's isolated tickets from server API using authenticated Bearer token
  */
 export async function fetchUserReportsAsync(
   userId?: string,
-  email?: string
+  _email?: string
 ): Promise<SchemeInaccuracyReport[]> {
-  if (typeof window !== 'undefined' && window.fetch && (userId || email)) {
+  if (typeof window !== 'undefined' && window.fetch) {
     try {
-      const params = new URLSearchParams();
-      if (userId) params.append('user_id', userId);
-      if (email) params.append('reporter_email', email);
+      const token = await getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
 
-      const res = await fetch(`/api/reports?${params.toString()}`);
+      const res = await fetch('/api/reports', { headers });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.reports)) {

@@ -155,7 +155,7 @@ function MainApp() {
     });
     setActiveScheme(scheme);
     setActiveTab('apply');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   // Handler to trigger AI Assistant with specific contextual prompt
@@ -163,13 +163,13 @@ function MainApp() {
     setActiveScheme(scheme);
     setInitialAssistantPrompt(`Explain eligibility rules and application steps for ${scheme.code} (${scheme.name_en}).`);
     setActiveTab('assistant');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleAskAiGeneral = (prompt: string) => {
     setInitialAssistantPrompt(prompt);
     setActiveTab('assistant');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   if (loading || !profile) {

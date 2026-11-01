@@ -3,6 +3,7 @@ import { runNotificationTests } from './notifications.test';
 import { runSchemesAndFeedbackTests } from './schemesAndFeedback.test';
 import { runActionPlanTests } from './actionPlan.test';
 import { runDataIsolationAndSecurityTests } from './dataIsolationAndSecurity.test';
+import { runAuthAndMobileOtpTests } from './authAndMobileOtp.test';
 
 async function main() {
   console.log('========================================');
@@ -34,8 +35,13 @@ async function main() {
   securityResult.results.forEach(r => console.log(r));
   console.log(`Passed: ${securityResult.passed}, Failed: ${securityResult.failed}\n`);
 
-  const totalPassed = eligResult.passed + notifResult.passed + schemeResult.passed + actionResult.passed + securityResult.passed;
-  const totalFailed = eligResult.failed + notifResult.failed + schemeResult.failed + actionResult.failed + securityResult.failed;
+  console.log('--- 6. Mobile OTP Authentication & Scroll Stabilization Tests ---');
+  const authResult = await runAuthAndMobileOtpTests();
+  authResult.results.forEach(r => console.log(r));
+  console.log(`Passed: ${authResult.passed}, Failed: ${authResult.failed}\n`);
+
+  const totalPassed = eligResult.passed + notifResult.passed + schemeResult.passed + actionResult.passed + securityResult.passed + authResult.passed;
+  const totalFailed = eligResult.failed + notifResult.failed + schemeResult.failed + actionResult.failed + securityResult.failed + authResult.failed;
 
   console.log('========================================');
   console.log(`TOTAL: ${totalPassed} PASSED, ${totalFailed} FAILED`);

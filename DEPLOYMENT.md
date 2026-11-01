@@ -26,6 +26,16 @@ PORT=3000
 APP_URL="https://bharatsahayak.in"
 ```
 
+### Supabase Phone OTP Authentication (SMS Gateway) Setup
+To enable live SMS OTP authentication on mobile devices:
+1. Navigate to your Supabase Project Dashboard $\rightarrow$ **Authentication** $\rightarrow$ **Providers** $\rightarrow$ **Phone**.
+2. Toggle **Enable Phone Provider** to `ON`.
+3. Select an SMS Provider:
+   - **Twilio**: Provide `Twilio Account SID`, `Auth Token`, and `Message Service SID` or Twilio Phone Number.
+   - **MessageBird**: Provide `Access Key` and `Originator`.
+   - **Custom SMS Hook**: Configure your endpoint for Indian SMS gateways (Fast2SMS, Textlocal, etc.).
+4. When SMS providers are not configured, the application displays a clear informational banner explaining that external SMS gateway setup is required, and directs citizens to use Email authentication or the instant One-Click Demo Profile.
+
 ---
 
 ## 3. Database Schema & RLS Setup

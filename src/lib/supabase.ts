@@ -108,6 +108,7 @@ export async function getCurrentUser(): Promise<UserAuth | null> {
         return {
           id: user.id,
           email: user.email || '',
+          phone: user.phone || '',
           role: (user.user_metadata?.role as any) || 'citizen'
         };
       }
@@ -227,6 +228,237 @@ export async function signInUser(email: string, _password: string): Promise<User
   return user;
 }
 
+/**
+ * Normalizes and validates a 10-digit Indian mobile number to E.164 format (+91XXXXXXXXXX).
+ */
+export function formatIndianPhoneNumber(rawPhone: string): { 
+  valid: boolean; 
+  formatted: string; 
+  cleanDigits: string; 
+  errorMessage?: string; 
+} {
+  if (!rawPhone || typeof rawPhone !== 'string') {
+    return { valid: false, formatted: '', cleanDigits: '', errorMessage: 'Phone number is required.' };
+  }
+  const digitsOnly = rawPhone.replace(/\D/g, '');
+  let tenDigits = digitsOnly;
+  if (digitsOnly.length === 12 && digitsOnly.startsWith('91')) {
+    tenDigits = digitsOnly.slice(2);
+  } else if (digitsOnly.length === 11 && digitsOnly.startsWith('0')) {
+    tenDigits = digitsOnly.slice(1);
+  }
+
+  if (tenDigits.length !== 10) {
+    return {
+      valid: false,
+      formatted: '',
+      cleanDigits: tenDigits,
+      errorMessage: 'Please enter a valid 10-digit Indian mobile number.'
+    };
+  }
+
+  if (!/^[6-9]/.test(tenDigits)) {
+    return {
+      valid: false,
+      formatted: '',
+      cleanDigits: tenDigits,
+      errorMessage: 'Indian mobile numbers must start with 6, 7, 8, or 9.'
+    };
+  }
+
+  return {
+    valid: true,
+    formatted: `+91${tenDigits}`,
+    cleanDigits: tenDigits
+  };
+}
+
+/**
+ * Sends a 6-digit OTP to the citizen's mobile number via Supabase Phone Auth.
+ * If Supabase is not configured or external SMS provider is missing, provides precise guidance.
+ */
+export async function sendMobileOtp(rawPhone: string, language: 'en' | 'hi' = 'en'): Promise<{ 
+  success: boolean; 
+  phone: string; 
+  message: string; 
+}> {
+  const check = formatIndianPhoneNumber(rawPhone);
+  if (!check.valid) {
+    throw new Error(
+      language === 'hi' 
+        ? 'कृपया एक मान्य 10-अंकों का भारतीय मोबाइल नंबर दर्ज करें (6, 7, 8 या 9 से शुरू होने वाला)।' 
+        : (check.errorMessage || 'Invalid 10-digit Indian mobile number.')
+    );
+  }
+
+  // If Supabase is not configured, do NOT fake success
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error(
+      language === 'hi'
+        ? 'सुपाबेस प्रमाणीकरण कॉन्फ़िगर नहीं है (VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY सेट नहीं हैं)। वास्तविक एसएमएस ओटीपी भेजने के लिए सुपाबेस क्रेडेंशियल सेट करें और एसएमएस प्रोवाइडर सक्षम करें।'
+        : 'Supabase authentication is not configured (missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY). To enable live SMS OTP authentication, configure your Supabase environment and activate an SMS provider.'
+    );
+  }
+
+  try {
+    const { error } = await supabase.auth.signInWithOtp({
+      phone: check.formatted,
+      options: {
+        channel: 'sms'
+      }
+    });
+
+    if (error) {
+      const msg = error.message.toLowerCase();
+      // Detect missing SMS Gateway in Supabase
+      if (
+        msg.includes('sms provider') ||
+        msg.includes('phone provider') ||
+        msg.includes('provider is not enabled') ||
+        msg.includes('unsupported_phone_provider') ||
+        msg.includes('error sending sms') ||
+        msg.includes('twilio') ||
+        msg.includes('not configured')
+      ) {
+        throw new Error(
+          language === 'hi'
+            ? 'सुपाबेस में एसएमएस गेटवे कॉन्फ़िगर नहीं है। लाइव एसएमएस भेजने के लिए सुपाबेस कंसोल (Authentication → Providers → Phone) में ट्विलियो (Twilio), मैसेज बर्ड (MessageBird) या कस्टम एसएमएस प्रोवाइडर को सक्रिय करना आवश्यक है।'
+            : 'SMS Gateway is not configured in Supabase. An external SMS provider (such as Twilio, MessageBird, or custom SMS hook) must be enabled in the Supabase Dashboard under Authentication → Providers → Phone to dispatch SMS OTPs.'
+        );
+      }
+
+      if (msg.includes('rate limit') || msg.includes('over_sms_send_rate_limit') || (error as any).status === 429) {
+        throw new Error(
+          language === 'hi'
+            ? 'एसएमएस अनुरोध की सीमा समाप्त हो गई है। कृपया कुछ मिनट बाद पुनः प्रयास करें।'
+            : 'SMS rate limit exceeded. Please wait a few minutes before requesting another OTP.'
+        );
+      }
+
+      throw new Error(error.message);
+    }
+
+    return {
+      success: true,
+      phone: check.formatted,
+      message: language === 'hi' 
+        ? `सत्यापन कोड ${check.formatted} पर एसएमएस द्वारा भेज दिया गया है।` 
+        : `Verification code sent via SMS to ${check.formatted}.`
+    };
+  } catch (err: any) {
+    throw err;
+  }
+}
+
+/**
+ * Verifies the 6-digit OTP code against Supabase Phone Auth.
+ */
+export async function verifyMobileOtp(
+  rawPhone: string, 
+  otpToken: string, 
+  fullName?: string, 
+  language: 'en' | 'hi' = 'en'
+): Promise<UserAuth> {
+  const check = formatIndianPhoneNumber(rawPhone);
+  if (!check.valid) {
+    throw new Error(
+      language === 'hi' 
+        ? 'कृपया मान्य 10-अंकों का मोबाइल नंबर प्रदान करें।' 
+        : 'Please provide a valid 10-digit mobile number.'
+    );
+  }
+
+  const cleanToken = otpToken ? otpToken.trim() : '';
+  if (!cleanToken || cleanToken.length < 4 || cleanToken.length > 8) {
+    throw new Error(
+      language === 'hi'
+        ? 'कृपया 6-अंकों का मान्य ओटीपी कोड दर्ज करें।'
+        : 'Please enter a valid 6-digit OTP verification code.'
+    );
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error(
+      language === 'hi'
+        ? 'सुपाबेस प्रमाणीकरण कॉन्फ़िगर नहीं है।'
+        : 'Supabase authentication is not configured.'
+    );
+  }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: check.formatted,
+    token: cleanToken,
+    type: 'sms'
+  });
+
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes('expired')) {
+      throw new Error(
+        language === 'hi'
+          ? 'ओटीपी की समय सीमा समाप्त हो गई है। कृपया "पुनः ओटीपी भेजें" पर क्लिक करें।'
+          : 'The OTP has expired. Please request a new verification code.'
+      );
+    }
+    if (msg.includes('invalid') || msg.includes('token') || (error as any).status === 400) {
+      throw new Error(
+        language === 'hi'
+          ? 'दर्ज किया गया ओटीपी अमान्य या गलत है। कृपया जांच कर पुनः दर्ज करें।'
+          : 'The OTP entered is invalid or incorrect. Please verify and try again.'
+      );
+    }
+    if (msg.includes('rate limit') || (error as any).status === 429) {
+      throw new Error(
+        language === 'hi'
+          ? 'सत्यापन प्रयासों की सीमा समाप्त। कृपया प्रतीक्षा करें।'
+          : 'Too many verification attempts. Please wait a moment before trying again.'
+      );
+    }
+    throw new Error(error.message);
+  }
+
+  if (!data.user) {
+    throw new Error(language === 'hi' ? 'ओटीपी सत्यापन विफल रहा।' : 'OTP verification failed.');
+  }
+
+  const citizenName = fullName?.trim() || data.user.user_metadata?.full_name || `Citizen ${check.cleanDigits.slice(-4)}`;
+  const userAuth: UserAuth = {
+    id: data.user.id,
+    email: data.user.email || '',
+    phone: data.user.phone || check.formatted,
+    role: 'citizen'
+  };
+
+  try {
+    await supabase.from('profiles').upsert({
+      user_id: data.user.id,
+      full_name: citizenName,
+      age: 35,
+      gender: 'male',
+      state: 'Uttar Pradesh',
+      district: 'Varanasi',
+      rural_urban: 'rural',
+      occupation: 'Farmer',
+      annual_income: 140000,
+      education: '10th Pass',
+      caste_category: 'OBC',
+      marital_status: 'married',
+      is_differently_abled: false,
+      has_bpl_card: true,
+      land_ownership_acres: 2.2,
+      has_girl_child: true,
+      is_street_vendor: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+  } catch (e) {
+    console.warn('Could not auto-create profile row on mobile OTP verify:', e);
+  }
+
+  safeStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(userAuth));
+  return userAuth;
+}
+
 export async function signOutUser(): Promise<void> {
   if (isSupabaseConfigured && supabase) {
     try {
@@ -236,6 +468,35 @@ export async function signOutUser(): Promise<void> {
     }
   }
   safeStorage.removeItem(STORAGE_KEYS.AUTH);
+}
+
+/**
+ * Retrieves the current session Bearer token for server-side API authorization.
+ * Returns Supabase JWT access_token if present, or demo-citizen-token for demo session.
+ */
+export async function getAuthToken(): Promise<string | null> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        return session.access_token;
+      }
+    } catch (e) {
+      console.warn('Could not retrieve Supabase session token:', e);
+    }
+  }
+
+  const stored = safeStorage.getItem(STORAGE_KEYS.AUTH);
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored);
+      if (parsed?.id === 'user-demo-citizen') {
+        return 'demo-citizen-token';
+      }
+    } catch {}
+  }
+
+  return null;
 }
 
 // ==============================================================================

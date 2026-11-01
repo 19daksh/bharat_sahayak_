@@ -139,6 +139,21 @@ export interface Translations {
   notificationsUnread: string;
   notificationsDisclaimer: string;
 
+  // Auth & Mobile OTP
+  authSignIn: string;
+  authSignUp: string;
+  authMobileOtp: string;
+  authEmailPassword: string;
+  authMobileNumber: string;
+  authMobilePlaceholder: string;
+  authSendOtp: string;
+  authEnterOtp: string;
+  authVerifyOtp: string;
+  authResendOtp: string;
+  authResendIn: string;
+  authChangePhone: string;
+  authOtpDispatched: string;
+
   // Footer & Static
   aboutUs: string;
   privacyPolicy: string;
@@ -275,6 +290,21 @@ const TRANSLATIONS: Record<Language, Translations> = {
     notificationsUnread: 'Unread',
     notificationsDisclaimer: 'Notice: Bharat Sahayak provides citizen self-service alerts and demo workflows. Official government communications are received directly via authorized SMS/portals.',
 
+    // Auth & Mobile OTP
+    authSignIn: 'Sign In',
+    authSignUp: 'Create Account',
+    authMobileOtp: 'Mobile OTP',
+    authEmailPassword: 'Email / Password',
+    authMobileNumber: 'Mobile Number',
+    authMobilePlaceholder: 'Enter 10-digit mobile number',
+    authSendOtp: 'Send OTP via SMS',
+    authEnterOtp: 'Enter 6-Digit OTP',
+    authVerifyOtp: 'Verify OTP & Continue',
+    authResendOtp: 'Resend OTP',
+    authResendIn: 'Resend available in',
+    authChangePhone: 'Change Number',
+    authOtpDispatched: 'OTP dispatched via SMS',
+
     aboutUs: 'About Bharat Sahayak',
     privacyPolicy: 'Privacy Policy',
     termsOfService: 'Terms of Service',
@@ -407,6 +437,21 @@ const TRANSLATIONS: Record<Language, Translations> = {
     notificationsAll: 'सभी',
     notificationsUnread: 'अपठित',
     notificationsDisclaimer: 'सूचना: भारत सहायक नागरिक स्वयं-सेवा अलर्ट और डेमो वर्कफ़्लो प्रदान करता है। आधिकारिक सरकारी सूचनाएं अधिकृत एसएमएस/पोर्टल के माध्यम से प्राप्त होती हैं।',
+
+    // Auth & Mobile OTP
+    authSignIn: 'लॉगिन करें',
+    authSignUp: 'खाता बनाएं',
+    authMobileOtp: 'मोबाइल ओटीपी',
+    authEmailPassword: 'ईमेल व पासवर्ड',
+    authMobileNumber: 'मोबाइल नंबर',
+    authMobilePlaceholder: '10 अंकों का मोबाइल नंबर दर्ज करें',
+    authSendOtp: 'एसएमएस द्वारा ओटीपी भेजें',
+    authEnterOtp: '6-अंकों का ओटीपी दर्ज करें',
+    authVerifyOtp: 'ओटीपी सत्यापित कर आगे बढ़ें',
+    authResendOtp: 'पुनः ओटीपी भेजें',
+    authResendIn: 'पुनः भेजने का समय शेष',
+    authChangePhone: 'नंबर बदलें',
+    authOtpDispatched: 'ओटीपी एसएमएस द्वारा भेजा गया',
 
     aboutUs: 'भारत सहायक के बारे में',
     privacyPolicy: 'गोपनीयता नीति',

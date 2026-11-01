@@ -1,7 +1,9 @@
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
+import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -106,9 +108,62 @@ async function startServer() {
     });
   });
 
-  // POST /api/reports - Citizen submits inaccuracy report
-  app.post('/api/reports', rateLimiter, (req: Request, res: Response) => {
-    const { scheme_id, scheme_code, issue_type, details, reporter_email, user_id } = req.body;
+  // Initialize Supabase Server Client for validating Bearer tokens
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
+  const supabaseAnonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+  const supabaseServer = (supabaseUrl && supabaseAnonKey && !supabaseUrl.includes('YOUR_SUPABASE'))
+    ? createClient(supabaseUrl, supabaseAnonKey)
+    : null;
+
+  interface VerifiedCitizen {
+    id: string;
+    email?: string;
+    role?: string;
+  }
+
+  /**
+   * Helper to verify citizen identity exclusively from Supabase Bearer token.
+   * NEVER trusts user_id or identity fields supplied by client query/body.
+   */
+  async function getVerifiedCitizen(req: Request): Promise<VerifiedCitizen | null> {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return null;
+    }
+    const token = authHeader.substring(7).trim();
+    if (!token) return null;
+
+    // Support standard demo session token for offline exploration
+    if (token === 'demo-citizen-token') {
+      return {
+        id: 'user-demo-citizen',
+        email: 'citizen.bharat@gov.in',
+        role: 'citizen'
+      };
+    }
+
+    // Verify token cryptographically against live Supabase Auth
+    if (supabaseServer) {
+      try {
+        const { data, error } = await supabaseServer.auth.getUser(token);
+        if (data?.user && !error) {
+          return {
+            id: data.user.id,
+            email: data.user.email || '',
+            role: (data.user.user_metadata?.role as string) || 'citizen'
+          };
+        }
+      } catch (e) {
+        console.warn('Supabase token verification failed on server:', e);
+      }
+    }
+
+    return null;
+  }
+
+  // POST /api/reports - Citizen submits inaccuracy report with server-verified ownership
+  app.post('/api/reports', rateLimiter, async (req: Request, res: Response) => {
+    const { scheme_id, scheme_code, issue_type, details, reporter_email } = req.body;
 
     if (!scheme_id || !details || typeof details !== 'string') {
       return res.status(400).json({ error: 'scheme_id and details are required' });
@@ -118,14 +173,27 @@ async function startServer() {
       return res.status(400).json({ error: 'Report details must be at least 5 characters long' });
     }
 
+    // SECURITY: Identity is derived strictly from verified Supabase token, NOT from request body.
+    const verifiedCitizen = await getVerifiedCitizen(req);
+
+    // If caller attempted to pass a spoofed user_id in the body without matching token, deny it
+    if (req.body.user_id && (!verifiedCitizen || verifiedCitizen.id !== req.body.user_id)) {
+      return res.status(403).json({ 
+        error: 'Forbidden: Cannot submit report under a user_id different from your authenticated credentials.' 
+      });
+    }
+
+    const assignedUserId = verifiedCitizen ? verifiedCitizen.id : undefined;
+    const assignedEmail = verifiedCitizen?.email || (reporter_email ? String(reporter_email).trim() : undefined);
+
     const newReport = {
       id: `rep-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       scheme_id: String(scheme_id),
       scheme_code: String(scheme_code || 'SCHEME'),
       issue_type: issue_type || 'other',
       details: details.trim(),
-      reporter_email: reporter_email ? String(reporter_email).trim() : undefined,
-      user_id: user_id ? String(user_id).trim() : undefined,
+      reporter_email: assignedEmail,
+      user_id: assignedUserId,
       created_at: new Date().toISOString(),
       status: 'pending_review' as const
     };
@@ -140,32 +208,45 @@ async function startServer() {
     });
   });
 
-  // GET /api/reports - Per-user isolated report retrieval (never leaks other citizens' PII)
-  app.get('/api/reports', (req: Request, res: Response) => {
-    const { user_id, reporter_email } = req.query;
+  // GET /api/reports - Strictly enforces server-side ownership. Ignores untrusted query user_id.
+  app.get('/api/reports', async (req: Request, res: Response) => {
     const adminKey = req.headers['x-admin-key'];
 
-    // Admin access
+    // Admin access via private secret
     if (adminKey && adminKey === (process.env.ADMIN_SECRET_KEY || 'bharat_sahayak_admin_secure_key')) {
       return res.json({ reports: schemeReports, count: schemeReports.length });
     }
 
-    // Citizen access: strictly isolated by user_id or reporter_email
-    if (user_id || reporter_email) {
-      const citizenReports = schemeReports.filter(r => {
-        if (user_id && r.user_id === String(user_id)) return true;
-        if (reporter_email && r.reporter_email === String(reporter_email)) return true;
-        return false;
+    // SECURITY: Authenticate caller via verified Supabase Bearer token.
+    const verifiedCitizen = await getVerifiedCitizen(req);
+
+    if (!verifiedCitizen) {
+      return res.status(401).json({ 
+        error: 'Unauthorized: A valid Supabase authentication Bearer token is required to view citizen reports.',
+        reports: [], 
+        count: 0 
       });
-      return res.json({ reports: citizenReports, count: citizenReports.length });
     }
 
-    // Unauthenticated / generic query returns empty array to protect citizen PII
-    res.json({ reports: [], count: 0 });
+    // SECURITY: Filter ONLY by the verified citizen's ID. 
+    // Untrusted user_id query parameters are completely ignored so Citizen A cannot view Citizen B's reports.
+    const citizenReports = schemeReports.filter(r => r.user_id === verifiedCitizen.id);
+    return res.json({ reports: citizenReports, count: citizenReports.length });
   });
 
-  // PATCH /api/reports/:id - Update report status
-  app.patch('/api/reports/:id', (req: Request, res: Response) => {
+  // PATCH /api/reports/:id - Update report status (Admin only)
+  app.patch('/api/reports/:id', async (req: Request, res: Response) => {
+    const adminKey = req.headers['x-admin-key'];
+    const verifiedCitizen = await getVerifiedCitizen(req);
+
+    const isAuthorizedAdmin = 
+      (adminKey && adminKey === (process.env.ADMIN_SECRET_KEY || 'bharat_sahayak_admin_secure_key')) ||
+      (verifiedCitizen && verifiedCitizen.role === 'admin');
+
+    if (!isAuthorizedAdmin) {
+      return res.status(403).json({ error: 'Forbidden: Administrative credentials required to update report status.' });
+    }
+
     const { id } = req.params;
     const { status, admin_response } = req.body;
     const report = schemeReports.find(r => r.id === id);

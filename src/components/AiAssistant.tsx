@@ -46,7 +46,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   // Load chat history
   useEffect(() => {
@@ -80,9 +80,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
     }
   }, [initialPrompt]);
 
-  // Scroll to bottom on new message
+  // Scroll internal messages container to bottom without moving the entire browser page/window
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    }
   }, [messages, isSending]);
 
   const handleSendMessage = async (textToSend?: string) => {
@@ -258,7 +260,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
       {/* Main Chat Box */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs flex flex-col h-[560px] overflow-hidden">
         {/* Messages List Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-stone-50/50 dark:bg-stone-950/50">
+        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-stone-50/50 dark:bg-stone-950/50">
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
             return (
@@ -301,8 +303,6 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
               </div>
             </div>
           )}
-
-          <div ref={messagesEndRef} />
         </div>
 
         {/* Quick Suggested Queries */}

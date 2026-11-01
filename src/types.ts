@@ -201,6 +201,7 @@ export interface EligibilityResult {
 export interface UserAuth {
   id: string;
   email: string;
+  phone?: string;
   role: 'citizen' | 'sahayak_agent' | 'admin';
 }
 
